@@ -1,0 +1,29 @@
+{
+  "name": "jianye-reader",
+  "private": true,
+  "version": "0.5.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "tsc -b && vite build && node scripts/prepare-web-assets.mjs build",
+    "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
+    "test": "node --experimental-strip-types --test tests/model.test.mjs",
+    "test:release": "node tests/release.e2e.mjs",
+    "predev": "node scripts/prepare-web-assets.mjs dev",
+    "package:mac": "npm run build && ./scripts/package-macos.sh"
+  },
+  "dependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
+    "lucide-react": "^0.468.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.8.3",
+    "vite": "8.3.8",
+    "@playwright/test": "^1.51.0"
+  }
+}
