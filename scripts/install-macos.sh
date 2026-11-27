@@ -22,7 +22,7 @@ trap 'rm -rf -- "$work"' EXIT
 
 download() {
   /usr/bin/curl --proto '=https' --proto-redir '=https' --fail --show-error \
-    --silent --location --retry 2 --connect-timeout 15 --max-time 180 \
+    --silent --location --retry 2 --connect-timeout 15 --speed-limit 512 --speed-time 45 \
     "$@"
 }
 
