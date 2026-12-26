@@ -10,7 +10,8 @@
     "test": "node --experimental-strip-types --test tests/model.test.mjs",
     "test:release": "node tests/release.e2e.mjs && node tests/reader-navigation.e2e.mjs && node tests/workflow.e2e.mjs && node tests/storage.e2e.mjs",
     "predev": "node scripts/prepare-web-assets.mjs dev",
-    "package:mac": "npm run build && ./scripts/package-macos.sh"
+    "package:mac": "npm run build && ./scripts/package-macos.sh",
+    "build:website": "VITE_JIANYE_PERSONAL=false npm run build && node scripts/website.mjs"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "0.18.1",
@@ -19,11 +20,11 @@
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.51.0",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "^5.8.3",
-    "vite": "8.3.8",
-    "@playwright/test": "^1.51.0"
+    "vite": "8.3.8"
   }
 }

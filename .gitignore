@@ -22,3 +22,4 @@ native/icon-1024.png
 .env*
 
 /本机备份/
+/website-dist/

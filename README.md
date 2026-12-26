@@ -44,3 +44,18 @@ npm run package:mac
 `release/` 会生成通用安装包 `Jianye-macOS.zip`、`SHA256SUMS` 和 `Install-Jianye.sh`。本地修改界面时，可用 `npm run dev` 预览。画布基于 Excalidraw，第三方许可随应用一起分发。见 [Excalidraw 许可](native/EXCALIDRAW-LICENSE.txt) 和 [字体许可](licenses/README.md)。
 
 构建后运行 `npm run preview`，另开一个终端执行 `JIANYE_CHROME_CHANNEL=chrome npm run test:release`，可在独立的 Chrome 环境检查导入、换书、分页、摘录和旧书恢复。
+
+## 官网与更新短片
+
+[《读到这里》36 秒短片](https://github.com/qzc123-123/jianye/releases/download/v0.6.0/Jianye-0.6.0.mp4) 演示了选择文字、摘到画布、回到原文、书签与夜读。画面来自《雨停以后》，部分操作按影片节奏重排。配乐由 Sound 为本片生成，雨声与按键声为独立制作的拟音。
+
+官网源文件在 [website](website/)，使用本地的 [书页主视觉](assets/website-art.md) 和 [Noto Serif SC 字体子集](licenses/NotoSerifSC-OFL.txt)。不需要外部字体或视频服务。试读页运行同一套阅读器，书籍和笔记保留在当前浏览器。Mac 应用与试读网页各自保存进度。
+
+构建网站前先准备版本匹配的 `release/Jianye-macOS.zip` 和 `release/SHA256SUMS`，可从对应 Release 下载，或运行上面的打包命令。使用 Node 22.19 及以上和 Wrangler 4 本地预览。
+
+```sh
+npm run build:website
+npx wrangler@4 pages dev website-dist --port 48207
+```
+
+在另一个终端运行 `JIANYE_CHROME_CHANNEL=chrome node tests/website.e2e.mjs` 检查桌面、手机、影片、试读和下载。部署时仅将 `website-dist/` 提交至 Cloudflare Pages，勿上传项目根目录、个人应用或整个 public 目录。
