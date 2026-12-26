@@ -97,6 +97,8 @@ function focusScreen(clip) {
     full.alt = current.alt;
   } else {
     rain.pause();
+    video.poster = video.dataset.poster;
+    video.src = $('.film-dl').href;
     video.play().catch(() => {}); // Native controls remain available.
   }
   screen.showModal();
@@ -108,7 +110,10 @@ screen.onclose = () => {
   screen.classList.remove('zoomed');
   if (!video.hidden) {
     video.pause();
-    video.currentTime = 0;
+    // Dropping the source cancels buffered network requests before the next activity.
+    video.removeAttribute('src');
+    video.removeAttribute('poster');
+    video.load();
     if (sound.getAttribute('aria-pressed') === 'true') setRain(true);
   }
 };

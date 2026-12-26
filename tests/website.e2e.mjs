@@ -9,7 +9,7 @@ const errors = [];
 try {
   for (const width of [1440, 390]) {
     const page = await browser.newPage({viewport:{width, height:width === 390 ? 844 : 900}, reducedMotion:'reduce'});
-    page.setDefaultTimeout(20000);
+    page.setDefaultTimeout(url.startsWith('https:') ? 60000 : 20000);
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', e => { if (e.type() === 'error') errors.push(e.text().slice(0,200)); });
     await page.goto(url, {waitUntil:'networkidle'});
@@ -24,6 +24,7 @@ try {
     await page.waitForFunction(() => document.querySelector('video').currentTime > .1);
     assert(Math.abs(await page.locator('video').evaluate(v => v.duration) - 36) < .1);
     await click('#screen .close');
+    await page.waitForFunction(() => !document.querySelector('video').hasAttribute('src'));
     await click('#sound');
     if (width < 760) await click('.hamburger');
     await click('nav a');
