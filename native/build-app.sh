@@ -53,6 +53,12 @@ data = {
     'CFBundleExecutable': 'Jianye',
     'CFBundlePackageType': 'APPL',
     'CFBundleIconFile': 'AppIcon',
+    'CFBundleDocumentTypes': [{
+        'CFBundleTypeName': 'EPUB 电子书',
+        'CFBundleTypeRole': 'Viewer',
+        'LSHandlerRank': 'Alternate',
+        'LSItemContentTypes': ['org.idpf.epub-container'],
+    }],
     'NSHighResolutionCapable': True,
     'LSMinimumSystemVersion': sys.argv[3],
     'NSAppTransportSecurity': {'NSAllowsLocalNetworking': True},

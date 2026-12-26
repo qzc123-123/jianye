@@ -1,7 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Excalidraw, CaptureUpdateAction, convertToExcalidrawElements, newElementWith } from '@excalidraw/excalidraw';
-import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
-import type { ExcalidrawTextElement } from '@excalidraw/excalidraw/element/types';
+import type { AppState, BinaryFiles, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
+import type { ExcalidrawElement, ExcalidrawTextElement } from '@excalidraw/excalidraw/element/types';
 import { ArrowUpRight, Hand, MousePointer2, Type, Pencil, Minus, Plus, Undo2, Redo2, BookOpen, Trash2 } from 'lucide-react';
 import '@excalidraw/excalidraw/index.css';
 import { canvasAppState, makeId, wrapCanvasText } from './model';
@@ -10,14 +10,29 @@ import { canvasBackground,canvasColor,themeFor } from './themes';
 
 export type ExcerptFragment={text:string;color:string;source:Anchor&{title:string};role?:'original'|'thought'|'faded';preserveColor?:boolean};
 export type CanvasHandle={addExcerpt:(text:string,source:Anchor&{title:string},point?:{x:number;y:number},role?:'original'|'thought'|'faded',fragments?:ExcerptFragment[])=>void;getAPI:()=>ExcalidrawImperativeAPI|null;refresh:()=>void;};
-type Props={drawing:Drawing;paper:Settings['paper'];active:boolean;onChange:(drawing:Drawing)=>void;onSource:(anchor:Anchor)=>void;};
+type Props={drawing:Drawing;paper:Settings['paper'];active:boolean;onChange:(drawing:Drawing)=>void;onSource:(anchor:Anchor)=>void;onReady?:()=>void;};
 const tools=[{type:'selection',Icon:MousePointer2,label:'选择 V'},{type:'hand',Icon:Hand,label:'移动 H'},{type:'text',Icon:Type,label:'文字 T'},{type:'arrow',Icon:ArrowUpRight,label:'连接 A'},{type:'freedraw',Icon:Pencil,label:'手写 P'}] as const;
 const uiOptions={canvasActions:{changeViewBackgroundColor:false,clearCanvas:false,export:false,loadScene:false,saveToActiveFile:false,toggleTheme:false,saveAsImage:false},tools:{image:false},welcomeScreen:false} as const;
 
-export const Canvas=memo(forwardRef<CanvasHandle,Props>(function Canvas({drawing,paper,active,onChange,onSource},ref){
+function applyPaper(api:ExcalidrawImperativeAPI,paper:Settings['paper']){
+  const background=canvasBackground(paper),t=themeFor(paper);
+  let changed=api.getAppState().viewBackgroundColor!==background;
+  const elements=api.getSceneElementsIncludingDeleted().map(e=>{
+    const role=e.customData?.readingColorRole,fixed=e.customData?.sourceColor;
+    if(!fixed&&!role)return e;
+    const color=canvasColor(fixed||(role==='thought'?t.accent:role==='faded'?t.faded:t.ink),paper);
+    if(color===e.strokeColor)return e;
+    changed=true;
+    return newElementWith(e,{strokeColor:color});
+  });
+  if(changed)api.updateScene({elements,appState:{viewBackgroundColor:background},captureUpdate:CaptureUpdateAction.NEVER});
+}
+
+export const Canvas=memo(forwardRef<CanvasHandle,Props>(function Canvas({drawing,paper,active,onChange,onSource,onReady},ref){
   const apiRef=useRef<ExcalidrawImperativeAPI|null>(null);
+  const initialized=useRef(false);
+  const onReadyRef=useRef(onReady);onReadyRef.current=onReady;
   const paperRef=useRef(paper);paperRef.current=paper;
-  const quoteInk=(role:string,paper:string)=>{const t=themeFor(paper);return canvasColor(role==='thought'?t.accent:role==='faded'?t.faded:t.ink,paper);};
   const hostRef=useRef<HTMLDivElement>(null);
   const onChangeRef=useRef(onChange);onChangeRef.current=onChange;
   const onSourceRef=useRef(onSource);onSourceRef.current=onSource;
@@ -26,8 +41,30 @@ export const Canvas=memo(forwardRef<CanvasHandle,Props>(function Canvas({drawing
   const wrapping=useRef(false);
   const [tool,setTool]=useState('selection'),[zoom,setZoom]=useState(100),[selection,setSelection]=useState<any[]>([]);
   const [empty,setEmpty]=useState(!drawing.elements.some(e=>!e.isDeleted));
+  // Excalidraw can mutate elements in place. Keep the revision numbers and
+  // order separately, ignoring hover, selection and other transient UI state.
+  const lastScene=useRef<{versions:Pick<ExcalidrawElement,'id'|'version'|'versionNonce'>[];state:string;files:BinaryFiles}>();
+  const record=useCallback((elements:readonly ExcalidrawElement[],appState:AppState,files:BinaryFiles)=>{
+    const previous=lastScene.current,stored=canvasAppState(appState),state=JSON.stringify(stored);
+    if(previous&&previous.files===files&&previous.state===state&&previous.versions.length===elements.length&&elements.every((e,i)=>{
+      const prev=previous.versions[i];
+      return e.id===prev.id&&e.version===prev.version&&e.versionNonce===prev.versionNonce;
+    }))return;
+    lastScene.current={versions:elements.map(({id,version,versionNonce})=>({id,version,versionNonce})),state,files};
+    if(previous)onChangeRef.current({elements:[...elements],appState:stored,files});
+  },[]);
   const callback=useCallback((elements:any,appState:any,files:any)=>{
-    onChangeRef.current({elements:[...elements],appState:canvasAppState(appState),files});
+    const api=apiRef.current;
+    if(!api||appState.isLoading)return;
+    record(elements,appState,files);
+    // The API is delivered in the constructor. Only the first loaded scene
+    // contains the restored elements and viewport needed to place a drop.
+    if(!initialized.current){
+      initialized.current=true;
+      applyPaper(api,paperRef.current);
+      for(const add of pending.current.splice(0))add();
+      onReadyRef.current?.();
+    }
     setEmpty(previous=>{const next=!elements.some((e:any)=>!e.isDeleted);return previous===next?previous:next;});
     setTool(previous=>previous===appState.activeTool.type?previous:appState.activeTool.type);
     setZoom(previous=>previous===Math.round(appState.zoom.value*100)?previous:Math.round(appState.zoom.value*100));
@@ -36,16 +73,16 @@ export const Canvas=memo(forwardRef<CanvasHandle,Props>(function Canvas({drawing
     if(!wrapping.current&&elements.some((e:any)=>e.type==='text'&&e.autoResize&&!e.isDeleted&&e.width>440)){
       wrapping.current=true;requestAnimationFrame(()=>{const api=apiRef.current;if(api){const next=api.getSceneElementsIncludingDeleted().map(e=>{if(e.type!=='text'||!e.autoResize||e.isDeleted||e.width<=440)return e;const text=wrapCanvasText(e.originalText,360,e.fontSize);return newElementWith(e,{autoResize:false,width:360,text,height:text.split('\n').length*e.fontSize*e.lineHeight});});api.updateScene({elements:next,captureUpdate:CaptureUpdateAction.NEVER});}wrapping.current=false;});
     }
-  },[]);
-  const ready=useCallback((api:ExcalidrawImperativeAPI)=>{apiRef.current=api;for(const fn of pending.current)fn();pending.current=[];},[]);
-  useEffect(()=>{const api=apiRef.current;if(!api)return;const background=canvasBackground(paper);const elements=api.getSceneElementsIncludingDeleted().map(e=>{const role=e.customData?.readingColorRole,fixed=e.customData?.sourceColor;if(!fixed&&!role)return e;const color=fixed?canvasColor(fixed,paper):quoteInk(role,paper);return color===e.strokeColor?e:newElementWith(e,{strokeColor:color});});api.updateScene({elements,appState:{viewBackgroundColor:background},captureUpdate:CaptureUpdateAction.NEVER});},[paper,active]);
+  },[record]);
+  const ready=useCallback((api:ExcalidrawImperativeAPI)=>{apiRef.current=api;},[]);
+  useEffect(()=>{if(initialized.current&&apiRef.current)applyPaper(apiRef.current,paper);},[paper]);
   const openLink=useCallback((element:any,event:any)=>{const anchor=element.customData?.source;if(anchor){event.preventDefault();onSourceRef.current(anchor);}},[]);
   const addExcerpt=useCallback((text:string,source:Anchor&{title:string},point?:{x:number;y:number},role:'original'|'thought'|'faded'='original',fragments?:ExcerptFragment[])=>{
     const add=()=>{
       const api=apiRef.current!;const s=api.getAppState();const z=s.zoom.value;
       const bounds=hostRef.current!.closest('.work-area')!.getBoundingClientRect();
       let x=((point?.x??innerWidth*.30)-bounds.left)/z-s.scrollX,y=((point?.y??innerHeight*.30)-bounds.top)/z-s.scrollY;
-      const existing=api.getSceneElements();let attempts=0;
+      const existing=api.getSceneElementsIncludingDeleted();let attempts=0;
       if(!point)while(existing.some(e=>!e.isDeleted&&Math.abs(e.x-x)<260&&Math.abs(e.y-y)<130)&&attempts++<20){x+=35;y+=65;}
       const width=Math.min(360,Math.max(240,(innerWidth-100)/z));
       const pieces:ExcerptFragment[]=fragments?.length?fragments:[{text,source,color:themeFor(paperRef.current)[role==='thought'?'accent':role==='faded'?'faded':'ink'],role,preserveColor:role==='thought'}];
@@ -56,10 +93,12 @@ export const Canvas=memo(forwardRef<CanvasHandle,Props>(function Canvas({drawing
       });
       api.updateScene({elements:[...existing,...quotes],appState:{selectedElementIds:Object.fromEntries(quotes.map(e=>[e.id,true]))},captureUpdate:CaptureUpdateAction.IMMEDIATELY});
       api.setActiveTool({type:'selection'});
+      // A close or book switch can flush before React commits the next frame.
+      record(api.getSceneElementsIncludingDeleted(),api.getAppState(),api.getFiles());
     };
-    if(apiRef.current)add();else pending.current.push(add);
-  },[]);
-  useImperativeHandle(ref,()=>({addExcerpt,getAPI:()=>apiRef.current,refresh:()=>apiRef.current?.refresh()}));
+    if(initialized.current)add();else pending.current.push(add);
+  },[record]);
+  useImperativeHandle(ref,()=>({addExcerpt,getAPI:()=>initialized.current?apiRef.current:null,refresh:()=>apiRef.current?.refresh()}),[addExcerpt]);
   function focusCanvas(){hostRef.current?.querySelector<HTMLElement>('.excalidraw')?.focus({preventScroll:true});}
   useEffect(()=>{if(active){requestAnimationFrame(()=>{apiRef.current?.refresh();focusCanvas();});const parent=hostRef.current?.closest('.drawing-space');const refresh=(e:Event)=>{if((e as TransitionEvent).propertyName==='transform')apiRef.current?.refresh();};parent?.addEventListener('transitionend',refresh);const timer=setTimeout(()=>apiRef.current?.refresh(),500);return()=>{clearTimeout(timer);parent?.removeEventListener('transitionend',refresh);};}else{const root=hostRef.current?.querySelector<HTMLElement>('.excalidraw');if(root?.contains(document.activeElement))root.blur();}},[active]);
   function changeTool(type:string){apiRef.current?.setActiveTool({type} as any);setTool(type);focusCanvas();}

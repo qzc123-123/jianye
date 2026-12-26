@@ -1,13 +1,14 @@
 export type Run = { source:string; start:number; text:string; kind:string; deletedBy:string[]; suppressed?:boolean; src?:string; alt?:string; restoredDeletes?:string[]; color?:string };
 export type Block = { id:string; type:string; runs:Run[]; src?:string; alt?:string; notes?:string[] };
 export type Chapter = { id:string; title:string; blocks:Block[] };
-export type Book = { id:string; title:string; author:string; chapters:Chapter[]; resources:Record<string,{type:string;data:string}>; demo?:boolean; formatRevision?:number };
+export type Book = { id:string; title:string; author:string; chapters:Chapter[]; resources:Record<string,{type:string;data:string}>; coverPath?:string; demo?:boolean; formatRevision?:number };
 export type Anchor = { chapter:number; blockId:string; offset:number; source?:string; sourceOffset?:number };
 export type TextRange = { blockId:string; start:number; end:number };
 export type SelectionInfo = { text:string; ranges:TextRange[]; rect:{x:number;y:number;width:number;height:number} };
 export type Edit = { id:string; type:'delete'|'insert'|'restore'; label:string; text:string; time:number; active:boolean; blockId?:string; chapter:number; restored?:{source:string;start:number;end:number;deleteIds:string[]}[] };
-export type Settings = { fontSize:number; font:'serif'|'sans'; layout:'comfortable'|'original'; paper:'white'|'warm'|'sage'|'slate'|'dark' };
-export type Reading = { chapter:number; spread:number; anchor:Anchor|null; mode:'book'|'canvas' };
+export type Settings = { columns?:'auto'|'single'|'double'; spacing?:'compact'|'regular'|'relaxed'; fontSize:number; font:'serif'|'sans'; layout:'comfortable'|'original'; paper:'white'|'warm'|'sage'|'slate'|'dark' };
+export type Bookmark = { anchor:Anchor; text:string; id:string };
+export type Reading = { bookmarks?:Bookmark[]; chapter:number; spread:number; anchor:Anchor|null; mode:'book'|'canvas' };
 export type Drawing = { elements:any[]; appState:Record<string,any>; files:Record<string,any> };
 export type DocumentData = { version:2; id:string; book:Book; reading:Reading; settings:Settings; history:Edit[]; drawing:Drawing; updated:number };
 
@@ -18,13 +19,23 @@ export const activeRuns=(block:Block)=>block.runs.filter(visibleRun);
 export const textOf=(block:Block)=>activeRuns(block).map(run=>run.text).join('');
 export const cleanText=(block:Block)=>activeRuns(block).filter(run=>!run.deletedBy.length).map(run=>run.kind==='image'?'':run.text).join('');
 export function cleanIndexToOffset(block:Block,index:number){let logical=0,clean=0;for(const run of activeRuns(block)){if(!run.deletedBy.length&&run.kind!=='image'){if(index<clean+run.text.length)return logical+Math.max(0,index-clean);clean+=run.text.length;}logical+=run.text.length;}return logical;}
-export const findBlock=(book:Book,id:string)=>book.chapters.flatMap(c=>c.blocks).find(block=>block.id===id);
+// Book structure is immutable after import. Edits only change runs inside a block.
+const blockIndexes = new WeakMap<Book, Map<string, Block>>();
+export function findBlock(book:Book,id:string) {
+  let index = blockIndexes.get(book);
+  if(!index){
+    index=new Map();
+    for(const chapter of book.chapters)for(const block of chapter.blocks)index.set(block.id,block);
+    blockIndexes.set(book,index);
+  }
+  return index.get(id);
+}
 export function searchBook(book:Book,query:string,limit=60){
-  const needle=query.trim(),results:{chapter:number;blockId:string;offset:number;title:string;text:string}[]=[];let more=false;
+  const needle=query.trim(),results:{chapter:number;blockId:string;offset:number;end:number;title:string;text:string}[]=[];let more=false;
   if(!needle)return {results,more};
   for(let chapter=0;chapter<book.chapters.length;chapter++)for(const block of book.chapters[chapter].blocks){
     const text=cleanText(block);let from=0,at:number;
-    while((at=text.indexOf(needle,from))>=0){if(results.length===limit){more=true;return {results,more};}results.push({chapter,blockId:block.id,offset:cleanIndexToOffset(block,at),title:book.chapters[chapter].title,text:text.slice(Math.max(0,at-20),at+needle.length+80)});from=at+needle.length;}
+    while((at=text.indexOf(needle,from))>=0){if(results.length===limit){more=true;return {results,more};}results.push({chapter,blockId:block.id,offset:cleanIndexToOffset(block,at),end:cleanIndexToOffset(block,at+needle.length-1)+1,title:book.chapters[chapter].title,text:text.slice(Math.max(0,at-20),at+needle.length+80)});from=at+needle.length;}
   }
   return {results,more};
 }
@@ -67,7 +78,8 @@ export function insertText(book:Book,blockId:string,offset:number,text:string,id
 }
 
 export function toggleEdit(book:Book,edit:Edit,active:boolean) {
-  for(const chapter of book.chapters)for(const block of chapter.blocks)for(const run of block.runs){
+  const target = book.chapters[edit.chapter];
+  for(const chapter of target?[target]:book.chapters)for(const block of chapter.blocks)for(const run of block.runs){
     if(edit.type==='insert'&&run.source===edit.id)run.suppressed=!active;
     if(edit.type==='delete'){
       if(!active&&run.deletedBy.includes(edit.id)){run.restoredDeletes=[...new Set([...(run.restoredDeletes||[]),edit.id])];run.deletedBy=run.deletedBy.filter(id=>id!==edit.id);}

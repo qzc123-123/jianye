@@ -14,11 +14,17 @@
   };
   const elements = (doc, name) => [...doc.getElementsByTagNameNS('*', name)];
   function b64(bytes) {
+    if (bytes.toBase64) return bytes.toBase64();
     let s = '';
     for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
     return btoa(s);
   }
-  function unb64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+  function unb64(s) {
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s);
+    const raw=atob(s), bytes=new Uint8Array(raw.length);
+    for (let i=0; i<raw.length; i++) bytes[i]=raw.charCodeAt(i);
+    return bytes;
+  }
 
   class ZipReader {
     constructor(buffer) {
@@ -151,6 +157,8 @@
     }]));
     const title = elements(opf, 'title')[0]?.textContent?.trim() || file.name.replace(/\.epub$/i, '');
     const author = elements(opf, 'creator')[0]?.textContent?.trim() || '';
+    const coverId = elements(opf,'meta').find(m => m.getAttribute('name') === 'cover')?.getAttribute('content');
+    const coverPath = ([...items.values()].find(i => i.properties.split(/\s+/).includes('cover-image')) || items.get(coverId))?.path;
     const resources = {};
     const images = [...items.values()].filter(i => i.path && i.type?.startsWith('image/'));
     for (let index = 0; index < images.length; index++) {
@@ -196,7 +204,7 @@
     let hash;
     if (globalThis.crypto?.subtle) hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))].map(v => v.toString(16).padStart(2, '0')).join('');
     else { let h = 2166136261; for (const b of new Uint8Array(buffer)) h = Math.imul(h ^ b, 16777619); hash = `${buffer.byteLength}-${h >>> 0}`; }
-    return { id: `epub-${hash}`, title, author, chapters, resources, demo: false, formatRevision:2 };
+    return { id: `epub-${hash}`, title, author, chapters, resources, coverPath, demo: false, formatRevision:2 };
   }
 
   const table = new Uint32Array(256).map((_, n) => { let c = n; for (let k=0;k<8;k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
@@ -228,7 +236,7 @@
       const ext = basename(path).match(/\.[a-z0-9]+$/i)?.[0] || '.png';
       const out = `images/i${count}${ext}`;
       imagePaths.set(path,out); files.push([`EPUB/${out}`,unb64(resource.data)]);
-      imageManifest += `<item id="img${count}" href="${xml(out)}" media-type="${xml(resource.type)}"/>`; count++;
+      imageManifest += `<item id="img${count}" href="${xml(out)}" media-type="${xml(resource.type)}"${book.coverPath===path?' properties="cover-image"':''}/>`; count++;
     }
     let manifest = '', spine = '', toc = '';
     book.chapters.forEach((chapter, i) => {

@@ -1,0 +1,554 @@
+.return-book-tab > span {
+  position: absolute;
+  white-space: nowrap;
+  background: var(--chrome);
+  border: 1px solid var(--separator);
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: var(--ink);
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 3px 12px #00000009;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+.return-book-tab:hover > span,
+.return-book-tab:focus-visible > span {
+  opacity: 1;
+  transform: translateX(0);
+}
+.return-book-tab {
+  position: absolute;
+  right: 0;
+  top: calc(50% - 59px);
+  height: 118px;
+  width: 37px;
+  background: linear-gradient(90deg, #fdfcf8, #f0eee6);
+  border: 1px solid #e4e1d7;
+  border-right: 0;
+  border-radius: 7px 0 0 7px;
+  box-shadow: -3px 0 14px #25220d05;
+  display: grid;
+  place-items: center;
+  z-index: 12;
+  color: #8c887d;
+}
+.return-book-tab .page-edge {
+  position: absolute;
+  inset: 8px 0 8px auto;
+  width: 6px;
+  background: repeating-linear-gradient(90deg, #d9d5c7 0, #d9d5c7 1px, transparent 1px, transparent 3px);
+}
+.return-book-tab > span {
+  right: 47px;
+  transform: translateX(5px);
+}
+.text-actions {
+  position: fixed;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  transform: translate(-50%, -100%);
+  background: #fafaf9f5;
+  backdrop-filter: blur(18px);
+  border: 1px solid #d9d8d0;
+  border-radius: 8px;
+  box-shadow: 0 5px 20px #00000012;
+  white-space: nowrap;
+  color: #353531;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+}
+.text-actions > button {
+  padding: 7px 10px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  border-radius: 4px;
+}
+.text-actions > button:hover {
+  background: #e9e9e3;
+}
+.text-actions i {
+  height: 15px;
+  width: 1px;
+  background: #deded6;
+  margin: 0 3px;
+}
+.inline-editor {
+  color: var(--blue);
+  outline: none;
+  border-bottom: 1px solid #526f9680;
+  background: #526f9607;
+  white-space: pre-wrap;
+  min-width: 1em;
+}
+.inline-editor:empty:before {
+  content: '写下自己的想法…';
+  color: #8c9db2;
+  pointer-events: none;
+}
+.inline-editor-actions {
+  position: fixed;
+  z-index: 40;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #fcfcfaf5;
+  border: 1px solid var(--separator);
+  border-radius: 9px;
+  box-shadow: 0 4px 20px #0000000d;
+  padding: 6px 9px 6px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12px;
+}
+.inline-editor-actions > span {
+  color: #8b8a82;
+  margin-right: 10px;
+}
+.inline-editor-actions button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 5px;
+  padding: 6px;
+}
+.inline-editor-actions .commit-thought {
+  background: #55749b;
+  color: white;
+  padding: 7px 12px;
+}
+.inline-editor-actions small {
+  font-size: 11px;
+  color: #99978f;
+  margin: 0 5px;
+}
+.canvas-drop-hint {
+  position: fixed;
+  top: 56px;
+  bottom: 0;
+  left: 0;
+  width: 125px;
+  z-index: 50;
+  background: linear-gradient(90deg, #e7e8e2e8, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-direction: column;
+  color: #8e9587;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  pointer-events: none;
+}
+.canvas-drop-hint.ready {
+  background: linear-gradient(90deg, #dbe5d0f0, #e2e9d933, transparent);
+  color: #5f7550;
+}
+.excerpt-ghost {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  max-width: 290px;
+  max-height: 190px;
+  overflow: hidden;
+  white-space: pre-wrap;
+  font-family: 'Songti SC', serif;
+  font-size: 18px;
+  line-height: 1.8;
+  background: #fffef9f5;
+  border: 1px solid #dddacf;
+  border-radius: 4px;
+  box-shadow: 0 8px 30px #00000017;
+  padding: 16px 20px;
+  transform: rotate(-0.5deg);
+}
+.canvas-host {
+  position: absolute;
+  inset: 0;
+  background: #fafaf9;
+}
+.canvas-host .excalidraw {
+  --color-primary: #728295;
+  --color-primary-light: #dce2e7;
+  --color-primary-dark: #50657a;
+  --color-primary-darker: #405569;
+  --color-selection: #9cacbb;
+  --color-icon-white: #fff;
+  --default-font: 'Helvetica Neue', 'PingFang SC', sans-serif;
+}
+.canvas-host .excalidraw .App-menu_top,
+.canvas-host .excalidraw .App-menu_bottom,
+.canvas-host .excalidraw .layer-ui__wrapper__footer,
+.canvas-host .excalidraw .help-icon,
+.canvas-host .excalidraw .library-button,
+.canvas-host .excalidraw .main-menu-trigger,
+.canvas-host .excalidraw .HintViewer,
+.canvas-host .excalidraw .App-toolbar-container {
+  display: none !important;
+}
+.canvas-host .excalidraw .excalidraw-textEditorContainer {
+  font-family: Helvetica, 'PingFang SC', sans-serif;
+}
+.drawing-tools {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  top: 21px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  padding: 5px;
+  background: #fffffff2;
+  backdrop-filter: blur(18px);
+  border: 1px solid #e5e5e0;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px #00000004;
+}
+.drawing-tools > button {
+  width: 37px;
+  height: 35px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: #777970;
+}
+.drawing-tools > button:hover {
+  background: #f0f0eb;
+}
+.drawing-tools > button.selected {
+  background: #e7ecf0;
+  color: #475f78;
+}
+.drawing-navigation {
+  position: absolute;
+  z-index: 8;
+  left: 24px;
+  bottom: 22px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  border: 1px solid #e6e6df;
+  border-radius: 8px;
+  background: #fffffff5;
+  padding: 3px 5px;
+  box-shadow: 0 2px 10px #00000003;
+}
+.drawing-navigation > button {
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  color: #85877f;
+}
+.drawing-navigation > button:hover {
+  background: #eeefea;
+}
+.drawing-navigation .zoom-value {
+  width: 44px;
+  font-size: 11px;
+  color: #8e8f87;
+}
+.drawing-navigation i {
+  height: 15px;
+  width: 1px;
+  background: #e7e7e0;
+  margin: 0 5px;
+}
+.canvas-context {
+  position: absolute;
+  top: 21px;
+  right: 30px;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #e5e5df;
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: #fffffff0;
+  backdrop-filter: blur(14px);
+}
+.canvas-context > button {
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #7e8178;
+  font-size: 12px;
+}
+.ink-colors {
+  display: flex;
+  gap: 8px;
+  padding: 0 6px;
+}
+.ink-colors button {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid #00000008;
+  outline-offset: 3px;
+}
+.canvas-host .excalidraw .context-menu {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 13px;
+}
+.text-actions {
+  transition: opacity 0.13s;
+  background: #fffefbf5;
+  border-radius: 9px;
+}
+.text-actions > button {
+  padding: 8px 11px;
+}
+.excerpt-in-flight,
+.excerpt-in-flight * {
+  cursor: grabbing !important;
+}
+.excerpt-in-flight .window-toolbar {
+  opacity: 0;
+  pointer-events: none;
+}
+.excerpt-ghost {
+  transform: none;
+  width: 320px;
+  max-height: 200px;
+  padding: 15px 18px;
+  background: #fffefbe8;
+  box-shadow: 0 12px 38px #362e1f1a;
+  border: 1px solid #e4dfd3;
+  mask-image: linear-gradient(#000 88%, transparent);
+}
+.copy-badge {
+  position: absolute;
+  right: 7px;
+  top: 4px;
+  color: #5b855a;
+  font:
+    18px -apple-system,
+    sans-serif;
+}
+.drop-crosshair {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #71886d;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 72;
+  background: #ffffff88;
+}
+.drawing-tools,
+.canvas-context {
+  top: 74px;
+}
+.canvas-drop-hint {
+  top: 0;
+  width: 150px;
+  background: linear-gradient(90deg, #e9ece5ce, transparent);
+  font-size: 12px;
+}
+.canvas-drop-hint small {
+  color: #a0a396;
+  font-size: 10px;
+}
+.canvas-drop-hint.ready {
+  width: 100%;
+  top: auto;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: auto;
+  background: none;
+  flex-direction: row;
+  gap: 9px;
+}
+.canvas-drop-hint.ready svg {
+  display: none;
+}
+.application
+  :is(
+    .settings-popover,
+    .more-popover,
+    .text-actions,
+    .inline-editor-actions,
+    .application-toast,
+    .drawing-tools,
+    .drawing-navigation,
+    .canvas-context,
+    .canvas-tab > span,
+    .return-book-tab > span
+  ) {
+  background: var(--chrome);
+  border-color: var(--separator);
+  color: var(--ink);
+}
+.application .text-actions > button:hover,
+.application .more-popover > button:hover {
+  background: var(--control);
+}
+.application .text-actions i,
+.application .drawing-navigation i {
+  background: var(--separator);
+}
+.application .drawing-space,
+.application .canvas-host {
+  background: var(--paper);
+}
+.application :is(.drawing-tools > button, .drawing-navigation > button, .canvas-context > button) {
+  color: var(--secondary);
+}
+.application :is(.drawing-tools > button:hover, .drawing-navigation > button:hover) {
+  background: var(--control);
+}
+.application .drawing-tools > button.selected {
+  background: var(--control);
+  color: var(--blue);
+}
+.application .return-book-tab {
+  background: var(--chrome);
+  color: var(--secondary);
+  border-color: var(--separator);
+}
+.application .return-book-tab .page-edge {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--separator) 0,
+    var(--separator) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+.application .excerpt-ghost {
+  background: var(--chrome);
+  border-color: var(--separator);
+  color: var(--ink);
+}
+.application .book-figure,
+.application .book-run:has(.paper-illustration) {
+  background: var(--paper);
+  isolation: isolate;
+}
+.application .book-figure img.paper-illustration,
+.application .inline-formula.paper-illustration {
+  mix-blend-mode: multiply;
+}
+.application[data-paper='dark'] .book-figure img.paper-illustration,
+.application[data-paper='dark'] .inline-formula.paper-illustration {
+  filter: invert(1) brightness(0.85);
+  mix-blend-mode: screen;
+}
+.canvas-empty-hint {
+  position: absolute;
+  inset: 48% 50px auto;
+  text-align: center;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.8;
+  pointer-events: none;
+  user-select: none;
+}
+.application:has(.navigation-panel, .settings-popover, .more-popover) :is(.text-actions, .inline-editor-actions) {
+  visibility: hidden;
+}
+.book-flow,
+.book-flow * {
+  caret-color: transparent !important;
+}
+.reader-caret {
+  position: absolute;
+  display: none;
+  width: 1.5px;
+  pointer-events: none;
+  background: var(--ink);
+  z-index: 3;
+  animation: reader-caret-blink 1.1s step-end infinite;
+}
+.reader-caret[data-visible='true'] {
+  display: block;
+}
+@keyframes reader-caret-blink {
+  0%,
+  55%,
+  100% {
+    opacity: 1;
+  }
+  56%,
+  99% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-caret {
+    animation: none !important;
+  }
+}
+.canvas-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: var(--secondary);
+}
+.application :is(.drawing-tools, .drawing-navigation, .canvas-context, .text-actions, .inline-editor-actions) {
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+}
+.application .text-actions > button,
+.drawing-tools > button {
+  border-radius: 8px;
+}
+.application .text-actions > button:last-child {
+  color: var(--accent);
+  font-weight: 500;
+}
+.application .canvas-context > button {
+  color: var(--muted);
+}
+.application .canvas-context > button:hover {
+  color: var(--ink);
+}
+.application .inline-editor-actions > span,
+.application .inline-editor-actions small {
+  color: var(--muted);
+}
+.application .inline-editor-actions .commit-thought {
+  color: var(--paper);
+  background: var(--accent);
+}
+@media (max-width: 940px) {
+  .canvas-context {
+    top: 134px;
+    right: 16px;
+  }
+  .drawing-navigation {
+    left: 14px;
+    bottom: 16px;
+  }
+}
+@media (max-width: 580px) {
+  .return-book-tab {
+    width: 30px;
+  }
+  .text-actions > button {
+    padding: 8px;
+  }
+  .text-actions svg,
+  .inline-editor-actions small {
+    display: none;
+  }
+  .excerpt-ghost {
+    width: 250px;
+  }
+  .inline-editor-actions {
+    white-space: nowrap;
+  }
+}

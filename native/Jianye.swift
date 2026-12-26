@@ -67,13 +67,18 @@ final class LocalServer {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUIDelegate, WKNavigationDelegate, WKDownloadDelegate, WKScriptMessageHandler, NSMenuItemValidation {
     var window: NSWindow!
     var web: WKWebView!
     var server: LocalServer!
     let port: UInt16 = 5178
     var openedReadingCopy = false
     var terminationPending = false
+    private var mode = "welcome"
+    private var pendingFiles: [URL] = []
+    private var importing = false
+    private var pageReady = false
+    private let epubType = UTType(filenameExtension: "epub")!
     private let qaEnabled: Bool = {
         #if JIANYE_QA
         return CommandLine.arguments.contains("--qa")
@@ -85,6 +90,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         createMenu()
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "appearance")
+        // WKOpenPanelParameters omits the HTML accept attribute. Keep the
+        // reader's filters separate from file inputs on the drawing canvas.
+        config.userContentController.addUserScript(WKUserScript(source: """
+            document.addEventListener('click', e => {
+                window.jianyeFileTypes = e.target.matches?.('input.file-input') ? e.target.accept : '';
+            }, true);
+            """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.websiteDataStore = qaEnabled && !CommandLine.arguments.contains("--qa-persistent") ? .nonPersistent() : .default()
         if qaEnabled {
             config.userContentController.addUserScript(WKUserScript(source: "window.__jianyeErrors=[];window.addEventListener('error',e=>window.__jianyeErrors.push(String(e.message)));window.addEventListener('unhandledrejection',e=>window.__jianyeErrors.push(String(e.reason)));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -96,12 +108,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         if #available(macOS 13.3, *) { web.isInspectable = qaEnabled }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1380, height: 900), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "简页"; window.titleVisibility = .hidden; window.titlebarAppearsTransparent = true
-        window.contentMinSize = NSSize(width: 850, height: 600)
+        window.contentMinSize = NSSize(width: 560, height: 600)
         window.backgroundColor = NSColor(red: 0.984, green: 0.980, blue: 0.969, alpha: 1)
         window.isMovableByWindowBackground = false
         window.delegate = self
         window.contentView = web
-        window.center(); window.makeKeyAndOrderFront(nil)
+        let frameName = "JianyeReader"
+        if qaEnabled || !window.setFrameUsingName(frameName) { window.center() }
+        if !qaEnabled { window.setFrameAutosaveName(frameName) }
+        window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         let root = Bundle.main.resourceURL!.appendingPathComponent("web")
         do {
@@ -120,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     }
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "appearance", let body = message.body as? [String: Any], let hex = body["background"] as? String, let color = UInt32(hex.replacingOccurrences(of: "#", with: ""), radix: 16) else { return }
+        mode = body["mode"] as? String ?? "book"
         window.backgroundColor = NSColor(red: CGFloat((color >> 16) & 255) / 255, green: CGFloat((color >> 8) & 255) / 255, blue: CGFloat(color & 255) / 255, alpha: 1)
         window.appearance = NSAppearance(named: (body["dark"] as? Bool == true) ? .darkAqua : .aqua)
     }
@@ -132,12 +148,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         appMenu.addItem(withTitle: "退出简页", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let fileItem = NSMenuItem(); menu.addItem(fileItem); let fileMenu = NSMenu(title: "文件"); fileItem.submenu = fileMenu
         fileMenu.addItem(withTitle: "打开电子书…", action: #selector(openBook), keyEquivalent: "o").target = self
+        let library = fileMenu.addItem(withTitle: "最近阅读", action: #selector(showLibrary), keyEquivalent: "o")
+        library.target = self; library.keyEquivalentModifierMask = [.command, .shift]
+        fileMenu.addItem(.separator())
         fileMenu.addItem(withTitle: "保存阅读副本…", action: #selector(saveCopy), keyEquivalent: "s").target = self
         let editItem = NSMenuItem(); menu.addItem(editItem); let editMenu = NSMenu(title: "编辑"); editItem.submenu = editMenu
         editMenu.addItem(withTitle: "撤销", action: #selector(undo), keyEquivalent: "z").target = self
         let redo = editMenu.addItem(withTitle: "重做", action: #selector(redo), keyEquivalent: "Z"); redo.target = self
         editMenu.addItem(.separator())
         for (title, selector, key) in [("剪切", "cut:", "x"), ("拷贝", "copy:", "c"), ("粘贴", "paste:", "v"), ("全选", "selectAll:", "a")] { editMenu.addItem(withTitle: title, action: Selector(selector), keyEquivalent: key) }
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "在书中查找…", action: #selector(searchBook), keyEquivalent: "f").target = self
+        editMenu.addItem(withTitle: "摘录并继续阅读", action: #selector(quickExcerpt), keyEquivalent: "e").target = self
+        editMenu.addItem(withTitle: "添加或移除书签", action: #selector(toggleBookmark), keyEquivalent: "d").target = self
+        let viewItem = NSMenuItem(); menu.addItem(viewItem); let viewMenu = NSMenu(title: "显示"); viewItem.submenu = viewMenu
+        for (title, key, step) in [("放大字号", "+", 1), ("放大字号", "=", 1), ("缩小字号", "-", -1), ("默认字号", "0", 0)] {
+            let item = viewMenu.addItem(withTitle: title, action: #selector(adjustFont(_:)), keyEquivalent: key)
+            item.target = self; item.tag = step
+            if key == "=" { item.isHidden = true; item.allowsKeyEquivalentWhenHidden = true }
+        }
         let windowItem = NSMenuItem(); menu.addItem(windowItem); let windowMenu = NSMenu(title: "窗口"); windowItem.submenu = windowMenu
         windowMenu.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windowMenu.addItem(withTitle: "缩放", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
@@ -147,19 +176,81 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         helpMenu.addItem(withTitle: "简页使用方法", action: #selector(showHelp), keyEquivalent: "?").target = self
         NSApp.helpMenu = helpMenu
     }
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        switch item.action {
+        case #selector(adjustFont(_:)), #selector(quickExcerpt), #selector(toggleBookmark): return mode == "book"
+        case #selector(searchBook), #selector(saveCopy): return mode != "welcome"
+        default: return true
+        }
+    }
+    @objc func quickExcerpt() { web.evaluateJavaScript("document.dispatchEvent(new Event('jianye-excerpt'))") }
+    @objc func toggleBookmark() { web.evaluateJavaScript("document.dispatchEvent(new Event('jianye-bookmark'))") }
+    @objc func showLibrary() { web.evaluateJavaScript("document.dispatchEvent(new Event('jianye-library'))") }
+    @objc func searchBook() { web.evaluateJavaScript("document.dispatchEvent(new Event('jianye-search'))") }
+    @objc func adjustFont(_ item: NSMenuItem) {
+        web.evaluateJavaScript("document.dispatchEvent(new CustomEvent('jianye-font',{detail:\(item.tag)}))")
+    }
     func showError(_ title: String, _ details: String) {
         let alert = NSAlert(); alert.messageText = title; alert.informativeText = details
         alert.beginSheetModal(for: window)
     }
     @objc func showHelp() { web.evaluateJavaScript("document.dispatchEvent(new Event('jianye-help'))") }
-    @objc func openBook() {
+    private func filePanel(types: [UTType]) -> NSOpenPanel {
         let panel = NSOpenPanel(); panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [UTType(filenameExtension: "epub")!, .json]
+        panel.allowedContentTypes = types
+        if types == [.json] { panel.title = "恢复简页阅读副本"; panel.prompt = "恢复" }
+        else if types == [epubType] { panel.title = "打开 EPUB" }
+        else if !types.isEmpty { panel.title = "打开 EPUB 或简页阅读副本" }
+        return panel
+    }
+    @objc func openBook() {
+        let panel = filePanel(types: [epubType, .json])
         panel.beginSheetModal(for: window) { [weak self] response in
-            guard response == .OK, let url = panel.url else { return }
-            let data: Data
-            do { data = try Data(contentsOf: url) } catch { self?.showError("暂时无法读取文件", error.localizedDescription); return }
-            self?.web.callAsyncJavaScript("const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));await window.jianye.openFile(new File([bytes],name));", arguments: ["data": data.base64EncodedString(), "name": url.lastPathComponent], in: nil, in: .page, completionHandler: { _ in })
+            guard let self, response == .OK, let url = panel.url else { return }
+            self.pendingFiles.append(url)
+            self.openNextFile()
+        }
+    }
+    func application(_ application: NSApplication, open urls: [URL]) {
+        // Finder can deliver the initial open event before the window exists.
+        // Backups must be chosen explicitly in the app, never via a JSON association.
+        pendingFiles.append(contentsOf: urls.filter { $0.isFileURL && $0.pathExtension.lowercased() == "epub" })
+        window?.makeKeyAndOrderFront(nil)
+        openNextFile()
+    }
+    private func openNextFile() {
+        guard pageReady, !importing, !terminationPending, !pendingFiles.isEmpty else { return }
+        importing = true
+        let url = pendingFiles.removeFirst()
+        Task { @MainActor in
+            defer { importing = false; openNextFile() }
+            do {
+                // Match the web importer's size limits before allocating the
+                // bridge payload. File I/O and encoding stay off the UI thread.
+                let data = try await Task.detached(priority: .userInitiated) {
+                    let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+                    guard values.isRegularFile == true, let size = values.fileSize else { throw CocoaError(.fileReadUnknown) }
+                    let limit = url.pathExtension.lowercased() == "epub" ? 100 : 150
+                    guard size <= limit * 1024 * 1024 else {
+                        throw NSError(domain: "Jianye", code: 1, userInfo: [NSLocalizedDescriptionKey: "请选择不超过 \(limit) MB 的文件。"])
+                    }
+                    return try Data(contentsOf: url, options: .mappedIfSafe).base64EncodedString()
+                }.value
+                guard !terminationPending, web.url?.scheme == "http", web.url?.host == "127.0.0.1", web.url?.port == Int(port) else { return }
+                _ = try await web.callAsyncJavaScript("""
+                    for (let i = 0; i < 500 && !window.jianye?.openFile; i++) await new Promise(r => setTimeout(r, 30));
+                    let bytes;
+                    if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(data);
+                    else {
+                        const raw = atob(data);
+                        bytes = new Uint8Array(raw.length);
+                        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+                    }
+                    await window.jianye.openFile(new File([bytes], name));
+                    """, arguments: ["data": data, "name": url.lastPathComponent], contentWorld: .page)
+            } catch {
+                showError("暂时无法打开「\(url.lastPathComponent)」", error.localizedDescription)
+            }
         }
     }
     @objc func saveCopy() {
@@ -189,8 +280,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         return .terminateLater
     }
     func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
-        let panel = NSOpenPanel(); panel.allowsMultipleSelection = false; panel.canChooseDirectories = false
-        panel.beginSheetModal(for: window) { result in completionHandler(result == .OK ? panel.urls : nil) }
+        webView.evaluateJavaScript("window.jianyeFileTypes") { [weak self] value, _ in
+            guard let self else { completionHandler(nil); return }
+            let accept = value as? String ?? ""
+            var types: [UTType] = []
+            if accept.contains(".epub") { types.append(self.epubType) }
+            if accept.contains(".json") { types.append(.json) }
+            let panel = self.filePanel(types: types)
+            panel.beginSheetModal(for: self.window) { result in completionHandler(result == .OK ? panel.urls : nil) }
+        }
     }
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if navigationAction.shouldPerformDownload { decisionHandler(.download); return }
@@ -200,10 +298,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard qaEnabled, !openedReadingCopy, let index = CommandLine.arguments.firstIndex(of: "--open-reading-copy"), CommandLine.arguments.count > index + 1 else { return }
-        openedReadingCopy = true
-        guard let contents = try? String(contentsOfFile: CommandLine.arguments[index + 1], encoding: .utf8) else { return }
-        webView.callAsyncJavaScript("for(let i=0;i<500&&!window.jianye?.openFile;i++)await new Promise(r=>setTimeout(r,30));if(window.jianye?.openFile)await window.jianye.openFile(new File([contents],'恢复副本.jianye.json',{type:'application/json'}));", arguments: ["contents": contents], in: nil, in: .page, completionHandler: { _ in })
+        pageReady = true
+        if qaEnabled, !openedReadingCopy, let index = CommandLine.arguments.firstIndex(of: "--open-reading-copy"), CommandLine.arguments.count > index + 1 {
+            openedReadingCopy = true
+            pendingFiles.append(URL(fileURLWithPath: CommandLine.arguments[index + 1]))
+        }
+        openNextFile()
     }
     func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
         let panel = NSSavePanel(); panel.nameFieldStringValue = suggestedFilename; panel.canCreateDirectories = true

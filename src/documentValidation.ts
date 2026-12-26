@@ -26,6 +26,17 @@ export function validateDocument(value:unknown):DocumentData {
   requireValue(object(r)&&Number.isInteger(r.chapter)&&r.chapter>=0&&r.chapter<b.chapters.length&&Number.isInteger(r.spread)&&r.spread>=0&&['book','canvas'].includes(r.mode),'阅读位置');
   if(r.anchor!==null){const a=r.anchor;requireValue(object(a)&&Number.isInteger(a.chapter)&&a.chapter===r.chapter&&typeof a.blockId==='string'&&b.chapters[r.chapter].blocks.some((x:any)=>x.id===a.blockId)&&finite(a.offset)&&a.offset>=0,'阅读定位');}
   requireValue(object(s)&&finite(s.fontSize)&&s.fontSize>=12&&s.fontSize<=48&&['serif','sans'].includes(s.font)&&['comfortable','original'].includes(s.layout)&&['white','warm','sage','slate','dark'].includes(s.paper),'排版设置');
+  requireValue((s.columns===undefined||['auto','single','double'].includes(s.columns))&&(s.spacing===undefined||['regular','compact','relaxed'].includes(s.spacing)),'页面设置');
+  if(r.bookmarks!==undefined){
+    requireValue(Array.isArray(r.bookmarks),'书签');
+    const bookmarkIds=new Set<string>();
+    for(const item of r.bookmarks){
+      requireValue(object(item)&&typeof item.id==='string'&&!bookmarkIds.has(item.id)&&typeof item.text==='string','书签');
+      const a=item.anchor;
+      requireValue(object(a)&&Number.isInteger(a.chapter)&&a.chapter>=0&&a.chapter<b.chapters.length&&typeof a.blockId==='string'&&b.chapters[a.chapter].blocks.some((x:any)=>x.id===a.blockId)&&finite(a.offset)&&a.offset>=0,'书签位置');
+      bookmarkIds.add(item.id);
+    }
+  }
   requireValue(Array.isArray(d.history),'编辑记录');
   const editIds=new Set<string>();
   for(const e of d.history){requireValue(object(e)&&typeof e.id==='string'&&!editIds.has(e.id)&&['insert','delete','restore'].includes(e.type)&&typeof e.label==='string'&&typeof e.text==='string'&&finite(e.time)&&typeof e.active==='boolean'&&Number.isInteger(e.chapter)&&e.chapter>=0&&e.chapter<b.chapters.length,'编辑记录');if(e.type==='restore')requireValue(Array.isArray(e.restored)&&e.restored.every((r:any)=>object(r)&&typeof r.source==='string'&&finite(r.start)&&finite(r.end)&&r.end>=r.start&&strings(r.deleteIds)),'恢复记录');editIds.add(e.id);}
