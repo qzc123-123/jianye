@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const mode = process.argv[2];
 if (mode !== 'dev' && mode !== 'build') throw new Error('Use dev or build.');
-const target = mode === 'dev' ? 'public' : 'app-dist';
+const target = mode === 'dev' ? 'public' : process.argv[3] === 'website-dist' ? 'website-dist' : 'app-dist';
 const fonts = 'node_modules/@excalidraw/excalidraw/dist/prod/fonts';
 const canvasFonts = join(target, 'excalidraw/fonts');
 await mkdir(join(target, 'excalidraw'), { recursive: true });

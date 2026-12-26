@@ -714,7 +714,7 @@ export function App() {
   }
   function openSample() {
     return openBook(async () => {
-      const response = await fetch('/books/jianye-sample.epub');
+      const response = await fetch(import.meta.env.BASE_URL + 'books/jianye-sample.epub');
       if (!response.ok || response.headers.get('Content-Type')?.includes('text/html'))
         throw new Error('暂时无法打开试读。你可以选择自己的 EPUB。');
       return parseFile(new File([await response.blob()], '简页试读.epub', { type: 'application/epub+zip' }));

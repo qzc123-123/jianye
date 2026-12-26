@@ -11,7 +11,7 @@
     "test:release": "node tests/release.e2e.mjs && node tests/reader-navigation.e2e.mjs && node tests/workflow.e2e.mjs && node tests/storage.e2e.mjs",
     "predev": "node scripts/prepare-web-assets.mjs dev",
     "package:mac": "npm run build && ./scripts/package-macos.sh",
-    "build:website": "VITE_JIANYE_PERSONAL=false npm run build && node scripts/website.mjs"
+    "build:website": "tsc -b && node scripts/website.mjs"
   },
   "dependencies": {
     "@excalidraw/excalidraw": "0.18.1",

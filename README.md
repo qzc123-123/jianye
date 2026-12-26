@@ -2,6 +2,8 @@
 
 简页是一个离线 macOS EPUB 阅读器。书像纸书一样左右展开。遇到太密的文字，可以舒展段落。想跳过的句子可以淡去，随时恢复。自己的想法可以用颜色写在原文中，也可以连同原句拖到旁边的画布，回看时再跳到原来的位置。
 
+[访问简页官网](https://qzc123-123.github.io/jianye/) · [在线试读](https://qzc123-123.github.io/jianye/#upload) · [下载 Mac 版](https://github.com/qzc123-123/jianye/releases/latest/download/Jianye-macOS.zip)
+
 ## 交给 Agent 安装
 
 在 Mac 上打开能操作本机终端和文件的 Agent，复制这句话。
@@ -51,11 +53,13 @@ npm run package:mac
 
 官网源文件在 [website](website/)，使用本地的 [书页主视觉](assets/website-art.md) 和 [Noto Serif SC 字体子集](licenses/NotoSerifSC-OFL.txt)。不需要外部字体或视频服务。试读页运行同一套阅读器，书籍和笔记保留在当前浏览器。Mac 应用与试读网页各自保存进度。
 
-构建网站前先准备版本匹配的 `release/Jianye-macOS.zip` 和 `release/SHA256SUMS`，可从对应 Release 下载，或运行上面的打包命令。使用 Node 22.19 及以上和 Wrangler 4 本地预览。
+构建网站前先准备版本匹配的 `release/Jianye-macOS.zip` 和 `release/SHA256SUMS`，可从对应 Release 下载，或运行上面的打包命令。使用 Node 22.19 及以上，在仓库根目录执行以下命令预览。
 
 ```sh
 npm run build:website
-npx wrangler@4 pages dev website-dist --port 48207
+python3 -m http.server 48207 --bind 127.0.0.1 --directory website-dist
 ```
 
-在另一个终端运行 `JIANYE_CHROME_CHANNEL=chrome node tests/website.e2e.mjs` 检查桌面、手机、影片、试读和下载。部署时仅将 `website-dist/` 提交至 Cloudflare Pages，勿上传项目根目录、个人应用或整个 public 目录。
+在另一个终端运行 `JIANYE_CHROME_CHANNEL=chrome node tests/website.e2e.mjs` 检查桌面、手机、影片、试读和下载。
+
+[GitHub Pages 工作流](.github/workflows/pages.yml) 在正式版发布或手动运行时取得对应版本的安装包，校验 SHA-256，并用 `npm run build:website -- /jianye/` 构建项目子路径。只有 `website-dist/` 进入部署包。
