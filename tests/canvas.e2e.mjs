@@ -102,6 +102,104 @@ try {
     .toBe(true);
   expect(errors).toEqual([]);
   console.log('摘录、软换行、字体、拖动、平移、缩放与重开通过');
+  // A selection can fit on the book spread but overrun a drop near the edges.
+  for (const [width, height, scale] of [
+    [920, 640, 1],
+    [510, 650, 1.8],
+    [1350, 780, 0.75],
+  ]) {
+    const p = await browser.newPage({ viewport: { width, height } });
+    p.setDefaultTimeout(8000);
+    const click = (name) => p.getByRole('button', { name, exact: true }).click();
+    await p.goto(process.env.JIANYE_TEST_ORIGIN || 'http://127.0.0.1:5173/');
+    await click('试读一本');
+    await p.waitForFunction(() => document.querySelector('.page-surfaces')?.dataset.numberingReady === 'true');
+    if (scale !== 1) {
+      await click('打开画布');
+      await p.waitForFunction(() => !!window.jianye.canvas?.getAppState().width);
+      await p.evaluate(
+        (value) =>
+          window.jianye.canvas.updateScene({
+            appState: {
+              scrollX: -142,
+              scrollY: 220,
+              zoom: { value },
+            },
+          }),
+        scale,
+      );
+      await click('回到阅读');
+      await p.waitForTimeout(300);
+    }
+    const range = await p.evaluate(() => {
+      const runs = [...document.querySelectorAll('p.reading-part .book-run')];
+      const start = runs[0].firstChild,
+        end = runs[3].firstChild;
+      const sel = getSelection();
+      sel.setBaseAndExtent(start, 0, end, end.length);
+      const r = sel.getRangeAt(0).getClientRects()[0];
+      return { x: r.x + 10, y: r.y + r.height / 2, text: sel.toString() };
+    });
+    await p.getByRole('toolbar', { name: '选中文字' }).waitFor();
+    await p.mouse.move(range.x, range.y);
+    await p.mouse.down();
+    await p.mouse.move(16, height / 2, { steps: 10 });
+    await p.locator('.excerpt-in-flight').waitFor();
+    await p.mouse.move(width - 6, height - 4, { steps: 8 });
+    const preview = await p.locator('.excerpt-ghost').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.right <= innerWidth && r.bottom <= innerHeight && el.scrollHeight <= el.clientHeight + 1;
+    });
+    expect(preview).toBe(true);
+    await p.mouse.up();
+    await p.waitForFunction(() => !!window.jianye.canvas?.getSceneElements().length);
+    const checkVisible = async () =>
+      p.evaluate(() => {
+        const api = window.jianye.canvas;
+        const {
+          scrollX,
+          scrollY,
+          zoom: { value: z },
+        } = api.getAppState();
+        const controls = [
+          ...document.querySelectorAll('.drawing-tools,.drawing-navigation,.canvas-context,.return-book-tab'),
+        ];
+        return api.getSceneElements().every((e) => {
+          const x = (e.x + scrollX) * z,
+            y = (e.y + scrollY) * z;
+          const right = x + e.width * z,
+            bottom = y + e.height * z;
+          return (
+            x >= 0 &&
+            y >= 0 &&
+            right <= innerWidth &&
+            bottom <= innerHeight &&
+            controls.every((el) => {
+              const b = el.getBoundingClientRect();
+              return right <= b.left || bottom <= b.top || x >= b.right || y >= b.bottom;
+            })
+          );
+        });
+      });
+    await p.locator('.canvas-context').waitFor();
+    await expect.poll(checkVisible).toBe(true);
+    const text = await p.evaluate(() =>
+      window.jianye.canvas
+        .getSceneElements()
+        .map((e) => e.originalText)
+        .join(''),
+    );
+    expect(text.replace(/\s/g, '')).toEqual(range.text.replace(/\s/g, ''));
+    expect(text).toContain('\n');
+    await p.mouse.move(width / 2, height / 2);
+    await p.mouse.wheel(0, 850);
+    await expect.poll(checkVisible).toBe(false);
+    await click('显示全部画布内容');
+    await p.waitForTimeout(350);
+    expect(await checkVisible()).toBe(true);
+    console.log('拖放预览和整段可见', width, height, scale, text.length);
+    await p.close();
+  }
 } finally {
   await browser.close();
 }

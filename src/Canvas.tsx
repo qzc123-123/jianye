@@ -1,6 +1,7 @@
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
   Excalidraw,
+  getCommonBounds,
   CaptureUpdateAction,
   convertToExcalidrawElements,
   newElementWith,
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import '@excalidraw/excalidraw/index.css';
 import { canvasAppState, makeId } from './model';
+import { placeExcerpt, writingArea } from './excerptPlacement';
 import { hand, clean, layoutText } from './canvasText';
 import type { Anchor, Drawing, Settings } from './model';
 import { canvasBackground, canvasColor, themeFor } from './themes';
@@ -242,7 +244,13 @@ export const Canvas = memo(
           const existing = api.getSceneElementsIncludingDeleted();
           const fontFamily = s.currentItemFontFamily,
             fontSize = s.currentItemFontSize;
-          const width = Math.min(22 * fontSize, Math.max(10 * fontSize, (bounds.width - 100) / z));
+          const area = writingArea(bounds.width, bounds.height);
+          // Let a long selection use the room in a wide window before zooming out.
+          const line = Math.max(
+            22,
+            Math.min(52, Math.ceil(Math.sqrt((text.length * 1.4 * area.width) / area.height))),
+          );
+          const width = Math.min(line * fontSize, Math.max(12 * fontSize, area.width / z));
           const pieces: ExcerptFragment[] = fragments?.length
             ? fragments
             : [
@@ -302,14 +310,28 @@ export const Canvas = memo(
             }
             if (top !== y) quotes = quotes.map((e) => newElementWith(e, { y: e.y + top - y }));
           }
+          const [left, top, right, bottom] = getCommonBounds(quotes);
+          const requested = { x: (left + s.scrollX) * z, y: (top + s.scrollY) * z };
+          const fit = placeExcerpt(area, requested, right - left, bottom - top, z, 0.1);
+          // Keep a manual drop under the pointer where possible. For automatic
+          // placement preserve the collision-free position and move the view.
+          if (point) {
+            const dx = (fit.x - requested.x) / z,
+              dy = (fit.y - requested.y) / z;
+            if (dx || dy) quotes = quotes.map((e) => newElementWith(e, { x: e.x + dx, y: e.y + dy }));
+          }
+          const anchor = quotes[0];
           api.updateScene({
             elements: [...existing, ...quotes],
-            appState: { selectedElementIds: Object.fromEntries(quotes.map((e) => [e.id, true])) },
+            appState: {
+              selectedElementIds: Object.fromEntries(quotes.map((e) => [e.id, true])),
+              zoom: { value: fit.scale as AppState['zoom']['value'] },
+              scrollX: fit.x / fit.scale - anchor.x,
+              scrollY: fit.y / fit.scale - anchor.y,
+            },
             captureUpdate: CaptureUpdateAction.IMMEDIATELY,
           });
           api.setActiveTool({ type: 'selection' });
-          if (!point && (quotes[0].y + s.scrollY) * z > bounds.height - 90)
-            api.scrollToContent(quotes, { animate: false });
           // A close or book switch can flush before React commits the next frame.
           record(api.getSceneElementsIncludingDeleted(), api.getAppState(), api.getFiles());
         };
@@ -368,6 +390,25 @@ export const Canvas = memo(
           cancelable: true,
         }),
       );
+    }
+    function fitAll() {
+      const api = apiRef.current;
+      if (!api || !api.getSceneElements().length) return;
+      const { width, height } = api.getAppState();
+      const rect = writingArea(width, height);
+      api.scrollToContent(undefined, {
+        fitToViewport: true,
+        canvasOffsets: {
+          top: rect.top,
+          left: rect.left,
+          right: width - rect.width - rect.left,
+          bottom: height - rect.height - rect.top,
+        },
+        maxZoom: 1,
+        animate: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+        duration: 220,
+      });
+      focusCanvas();
     }
     function zoomBy(factor: number) {
       focusCanvas();
@@ -538,19 +579,7 @@ export const Canvas = memo(
           <button title="缩小" aria-label="缩小画布" disabled={zoom <= 10} onClick={() => zoomBy(1 / 1.2)}>
             <Minus size={15} />
           </button>
-          <button
-            className="zoom-value"
-            aria-label="显示全部画布内容"
-            title="显示全部内容"
-            onClick={() =>
-              apiRef.current?.scrollToContent(undefined, {
-                fitToContent: true,
-                maxZoom: 1,
-                animate: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-                duration: 220,
-              })
-            }
-          >
+          <button className="zoom-value" aria-label="显示全部画布内容" title="显示全部内容" onClick={fitAll}>
             {zoom}%
           </button>
           <button title="放大" aria-label="放大画布" disabled={zoom >= 3000} onClick={() => zoomBy(1.2)}>

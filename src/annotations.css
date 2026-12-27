@@ -155,21 +155,21 @@
 .excerpt-ghost {
   position: fixed;
   z-index: 70;
+  left: 0;
+  top: 0;
   pointer-events: none;
-  max-width: 290px;
-  max-height: 190px;
-  overflow: hidden;
+  transform-origin: top left;
+  width: max-content;
+  max-width: min(520px, 100vw - 76px);
+  padding: 14px 20px;
+  border: 1px solid var(--separator);
+  border-radius: 9px;
+  box-shadow: 0 12px 38px #362e1f1a;
   white-space: pre-wrap;
-  font-family: 'Songti SC', serif;
-  font-size: 18px;
-  line-height: 1.8;
-  background: #fffef9f5;
-  border: 1px solid #dddacf;
-  border-radius: 4px;
-  box-shadow: 0 8px 30px #00000017;
-  padding: 16px 20px;
-  transform: rotate(-0.5deg);
+  overflow-wrap: anywhere;
+  font: 18px/1.45 'Songti SC', serif;
 }
+.excerpt-in-flight .canvas-empty-hint { display: none; }
 .canvas-host {
   position: absolute;
   inset: 0;
@@ -316,16 +316,6 @@
 .excerpt-in-flight .window-toolbar {
   opacity: 0;
   pointer-events: none;
-}
-.excerpt-ghost {
-  transform: none;
-  width: 320px;
-  max-height: 200px;
-  padding: 15px 18px;
-  background: #fffefbe8;
-  box-shadow: 0 12px 38px #362e1f1a;
-  border: 1px solid #e4dfd3;
-  mask-image: linear-gradient(#000 88%, transparent);
 }
 .copy-badge {
   position: absolute;
@@ -544,9 +534,6 @@
   .text-actions svg,
   .inline-editor-actions small {
     display: none;
-  }
-  .excerpt-ghost {
-    width: 250px;
   }
   .inline-editor-actions {
     white-space: nowrap;

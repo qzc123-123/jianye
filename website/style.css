@@ -1,4 +1,4 @@
-@font-face{font-family:Leaf;src:url('/media/titles.woff2?v=061') format('woff2');font-display:swap;font-weight:500}
+@font-face{font-family:Leaf;src:url('/media/titles.woff2?v=062') format('woff2');font-display:swap;font-weight:500}
 :root{
   --ink:#112f46;--mute:#445763;--red:#c03d24;--paper:#fcfaf5;--line:#112f4627;
   --gutter:clamp(25px,5vw,115px);--wide:min(84vw,1320px);--ease:cubic-bezier(.21,.74,.14,1);
@@ -47,28 +47,24 @@ nav a:hover::after,nav a[aria-current]::after{transform-origin:left;transform:sc
 #home{height:max(100svh,650px,44vw);position:relative;isolation:isolate;overflow:hidden;background:#fbf3e6}
 .seascape{position:absolute;inset:0;z-index:-1}
 .seascape img,.seascape canvas,.night{position:absolute;inset:0;width:100%;height:100%;display:block}
-.seascape img{animation:develop 1.4s var(--ease) both}
 .seascape::after{position:absolute;content:"";inset:0;background:linear-gradient(#fffcf4a8,#fffcf480 31%,transparent 54%)}
-@keyframes develop{from{opacity:.55}}
 .titleblock{position:absolute;top:30%;left:0;width:100%;translate:0 -50%;display:flex;align-items:center;flex-direction:column}
-.version{font-size:13px;letter-spacing:.065em;font-weight:500;gap:.6em;color:#905034;padding:5px;animation:appear .9s var(--ease) both}
+.version{font-size:13px;letter-spacing:.065em;font-weight:500;gap:.6em;color:#905034;padding:5px}
 .version svg:first-child{color:#cf4927;width:10px;align-self:flex-start;transition:transform .4s var(--ease)}
 .version .icon{width:15px;stroke-width:1.8}
 .version:hover .icon,.textlink:not(.watch):hover .icon:last-child,#upload .pill:hover .icon{transform:translateX(4px)}
 .version:hover svg:first-child{transform:translateY(3px)}
 h1,h2,h3{font:500 1em/1.4 var(--serif)}
-h1{font-size:clamp(56px,min(6vw,9.4svh),124px);line-height:1.25;letter-spacing:.025em;margin:clamp(10px,1.6svh,24px) -.68em clamp(17px,2.5svh,35px) 0;animation:title-in 1.1s var(--ease) .07s both}
+h1{font-size:clamp(56px,min(6vw,9.4svh),124px);line-height:1.25;letter-spacing:.025em;margin:clamp(10px,1.6svh,24px) -.68em clamp(17px,2.5svh,35px) 0}
 h1 span{position:relative;white-space:nowrap}
 h1 svg{width:105%;height:.18em;position:absolute;bottom:-.015em;left:-3%;overflow:visible}
-h1 path{stroke:#d9512d;fill:none;stroke-linecap:round;stroke-width:2.4;stroke-dasharray:1;animation:write 1.3s var(--ease) .8s both}
+h1 path{stroke:#d9512d;fill:none;stroke-linecap:round;stroke-width:2.4;stroke-dasharray:1;animation:write .48s var(--ease) .08s both}
 @keyframes write{from{stroke-dashoffset:1}}
 @keyframes appear{from{opacity:0;transform:translateY(13px)}}
-@keyframes title-in{from{clip-path:inset(0 0 100%);transform:translateY(25%);opacity:.1}to{clip-path:inset(0 0 -20%)}}
 .titleblock p,#upload p{font-size:clamp(16px,1.2vw,22px);text-align:center;line-height:1.85;letter-spacing:.045em}
-.titleblock p{animation:appear 1s var(--ease) .2s both;color:#334758}
+.titleblock p{color:#334758}
 .titleblock br{display:none}
 .actions{margin-top:clamp(23px,3.8svh,56px);gap:clamp(26px,2.4vw,48px)}
-.titleblock .actions{animation:appear 1s var(--ease) .34s both}
 .watch{font-size:15px;letter-spacing:.04em;gap:10px;min-height:46px;white-space:nowrap;transition:transform .3s}
 .watch i{display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;width:32px;height:32px;transition:background .35s,color .35s,transform .5s var(--ease)}
 .watch svg{width:11px;height:11px;fill:currentColor}

@@ -32,6 +32,8 @@ jobs:
         with:
           path: website-dist
   deploy:
+    # Only main can deploy to the protected Pages environment.
+    if: github.ref == 'refs/heads/main'
     needs: build
     permissions:
       pages: write

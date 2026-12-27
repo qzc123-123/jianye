@@ -28,7 +28,12 @@ await rename(join(out,'index.html'),join(out,'read/index.html'));
 await copy('website/media','media');
 if (base === '/') await copy('website/_headers','_headers');
 for (const name of ['index.html','404.html','site.js','style.css']) {
-  const source = await readFile('website/'+name,'utf8');
+  let source = await readFile('website/'+name,'utf8');
+  // Inline the small landing page stylesheet to avoid a render-blocking round trip.
+  if (name === 'index.html') {
+    const css = await readFile('website/style.css','utf8');
+    source = source.replace(/<link rel="stylesheet" href="\/style\.css[^"]*">/, () => '<style>'+css+'</style>');
+  }
   const content = source.replace(/(["'])\/(?!\/)/g, (_url, quote) => quote + base);
   await writeFile(join(out,name), content);
 }

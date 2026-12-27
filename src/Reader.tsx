@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, CornerDownLeft, MessageSquarePlus, Scissors,
 import type { Anchor, Block, Book, Edit, Reading, Run, SelectionInfo, Settings, TextRange } from './model';
 import { activeRuns, deleteText, findBlock, insertText, makeAnchor, makeId, paragraphParts, resolveAnchor, textOf, selectionDeleted, restoreText } from './model';
 import { caretAnchor, caretAtPoint, caretGeometry, placeCaret, selectionInfo } from './textEditing';
+import { placeExcerpt, writingArea } from './excerptPlacement';
 import { animatePageTurn } from './pageTurn';
 import { chapterRevision, locatePage, pageMetrics, paginateBook, paginationRevision, type BookPagination } from './pagination';
 
@@ -108,6 +109,29 @@ function firstVisibleAnchor(book: Book, chapter: number, flow: HTMLElement, win:
     }
   }
   return { chapter, blockId: book.chapters[chapter].blocks[0].id, offset: 0 };
+}
+
+function ExcerptPreview({ text, x, y }: { text: string; x: number; y: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 1, height: 1 });
+  useLayoutEffect(() => {
+    const card = ref.current!;
+    const measure = () => setSize({ width: card.offsetWidth, height: card.offsetHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  const pos = placeExcerpt(writingArea(innerWidth, innerHeight), { x: x + 12, y: y + 12 }, size.width, size.height);
+  return (
+    <div ref={ref} className="excerpt-ghost" style={{transform: `translate3d(${pos.x}px,${pos.y}px,0) scale(${pos.scale})`}}>
+      {text}<span className="copy-badge">+</span>
+    </div>
+  );
 }
 
 export const Reader=forwardRef<ReaderHandle,Props>(function Reader(props,ref){
@@ -332,7 +356,28 @@ export const Reader=forwardRef<ReaderHandle,Props>(function Reader(props,ref){
   function pointerDown(e:React.MouseEvent){
     if(e.button!==0||draftRef.current||e.detail>1||(e.target as HTMLElement).closest('button'))return;
     const flow=flowRef.current!,sel=getSelection();
-    if(!e.shiftKey&&sel?.rangeCount&&!sel.isCollapsed){const range=sel.getRangeAt(0);if(flow.contains(range.commonAncestorContainer)&&[...range.getClientRects()].some(r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)){const current=capture(false);if(current){e.preventDefault();setToolbar(null);dragRef.current={selection:current,startX:e.clientX,startY:e.clientY,moved:false,preview:false,domRange:range.cloneRange()};flow.setPointerCapture(pointerId.current);return;}}}
+    if (!e.shiftKey && sel?.rangeCount && !sel.isCollapsed) {
+      const range = sel.getRangeAt(0);
+      const hitSelection = flow.contains(range.commonAncestorContainer) &&
+        [...range.getClientRects()].some(r => e.clientX >= r.left && e.clientX <= r.right &&
+          e.clientY >= r.top && e.clientY <= r.bottom);
+      const current = hitSelection ? capture(false) : null;
+      if (current) {
+        e.preventDefault();
+        setToolbar(null);
+        const preview = current.ranges.map(({blockId, start, end}, i) => {
+          const block = findBlock(book, blockId)!;
+          const lineBreak = i > 0 && current.ranges[i-1].blockId !== blockId ? '\n' : '';
+          return lineBreak + textOf(block).slice(start, end);
+        }).join('');
+        dragRef.current = {
+          selection: {...current, text: preview}, startX: e.clientX, startY: e.clientY,
+          moved: false, preview: false, domRange: range.cloneRange(),
+        };
+        flow.setPointerCapture(pointerId.current);
+        return;
+      }
+    }
     const hit=caretAtPoint(e.clientX,e.clientY);if(!hit||!flow.contains(hit.startContainer))return;
     const start=e.shiftKey&&sel?.anchorNode&&flow.contains(sel.anchorNode)?(()=>{const r=document.createRange();r.setStart(sel.anchorNode!,sel.anchorOffset);r.collapse(true);return r;})():hit.cloneRange();
     e.preventDefault();flow.focus({preventScroll:true});windowRef.current!.scrollLeft=0;sel?.setBaseAndExtent(start.startContainer,start.startOffset,hit.startContainer,hit.startOffset);selectionRef.current=null;setToolbar(null);selecting.current={start,x:e.clientX,y:e.clientY};flow.setPointerCapture(pointerId.current);updateCaret();
@@ -449,6 +494,6 @@ export const Reader=forwardRef<ReaderHandle,Props>(function Reader(props,ref){
       <button onClick={()=>selectionDeleted(book,toolbar)?restoreSelected():removeSelected()} title={selectionDeleted(book,toolbar)?'恢复选中的原文':'删去，保留原位'}>{selectionDeleted(book,toolbar)?<><Undo2 size={14}/>恢复</>:<><Scissors size={14}/>删去</>}</button><button onClick={startThought}><MessageSquarePlus size={14}/>写想法</button><button onClick={manualSplit}><WrapText size={14}/>分段</button><i/><button title="按住 ⌥ 点按，或按 ⌘E 摘录并留在书页" onClick={e=>sendSelection(e.altKey)}>放到画布</button>
     </div>,document.querySelector('.application')||document.body):null}
     {draft?createPortal(<div className="inline-editor-actions"><span>自己的想法</span><button onClick={()=>finishThought(true)} aria-label="取消想法"><X size={17}/></button><button onClick={()=>finishThought()} className="commit-thought" aria-label="保存想法"><Check size={17}/>完成</button><small>⌘ ↵</small></div>,document.querySelector('.application')||document.body):null}
-    {drag?createPortal(<><div className={`canvas-drop-hint ${drag.left?'ready':''}`}><span>{drag.left?'松开放在这里':'拖入画布'}</span><CornerDownLeft size={19}/><small>esc 取消</small></div><div className="excerpt-ghost" style={{left:Math.min(innerWidth-340,drag.x+12),top:drag.y+12}}>{drag.text}<span className="copy-badge">+</span></div><div className="drop-crosshair" style={{left:drag.x,top:drag.y}}/></>,document.querySelector('.application')||document.body):null}
+    {drag?createPortal(<><div className={`canvas-drop-hint ${drag.left?'ready':''}`}><span>{drag.left?'松开放在这里':'拖入画布'}</span><CornerDownLeft size={19}/><small>esc 取消</small></div><ExcerptPreview text={drag.text} x={drag.x} y={drag.y}/><div className="drop-crosshair" style={{left:drag.x,top:drag.y}}/></>,document.querySelector('.application')||document.body):null}
   </section>;
 });

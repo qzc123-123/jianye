@@ -243,6 +243,7 @@ export function App() {
       const kinds: string[] = [],
         fragments: ExcerptFragment[] = [],
         theme = themeFor(current.settings.paper);
+      let lastBlock: string | undefined;
       for (const p of selection.ranges) {
         let offset = 0;
         for (const r of activeRuns(findBlock(current.book, p.blockId)!)) {
@@ -259,7 +260,7 @@ export function App() {
             preserveColor = !r.deletedBy.length && (!!r.color || r.kind === 'thought');
           const previous = fragments.at(-1);
           if (previous?.color === color && previous.preserveColor === preserveColor && previous.role === kind)
-            previous.text += text;
+            previous.text += (lastBlock !== p.blockId ? '\n' : '') + text;
           else
             fragments.push({
               text,
@@ -268,6 +269,7 @@ export function App() {
               role: kind,
               source: { ...makeAnchor(current.book, current.reading.chapter, p.blockId, from), title: source.title },
             });
+          lastBlock = p.blockId;
         }
       }
       const role =

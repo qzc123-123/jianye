@@ -14,6 +14,9 @@ try {
     page.on('console', e => { if (e.type() === 'error') errors.push(e.text().slice(0,200)); });
     await page.goto(url, {waitUntil:'networkidle'});
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    const hero = await page.evaluate(() => performance.getEntriesByType('resource')
+      .map(r => new URL(r.name).pathname.split('/').pop()).filter(n => n.startsWith('coast')));
+    assert.deepEqual(hero, [width === 390 ? 'coast-small.avif' : 'coast-wide.avif']);
     const click = (sel) => page.locator(sel).first().click();
     await click('.version');
     assert.equal(new URL(page.url()).hash, '#updates');
