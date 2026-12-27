@@ -223,10 +223,10 @@ export function App() {
     [changed],
   );
   const onCurrentDrawing = useCallback(
-    (drawing: Drawing) => {
+    (drawing: Drawing, contentChanged: boolean) => {
       if (documentEpoch === documentEpochRef.current && docRef.current) {
         docRef.current.drawing = drawing;
-        save(true);
+        save(contentChanged);
       }
     },
     [documentEpoch, save],

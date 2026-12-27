@@ -379,8 +379,8 @@ kbd {
 .book-space,
 .drawing-space {
   transition:
-    transform 0.24s cubic-bezier(0.22, 0.69, 0.28, 1),
-    opacity 0.16s;
+    transform 0.16s cubic-bezier(0.22, 0.69, 0.28, 1),
+    opacity 0.12s;
   background: var(--paper);
 }
 .book-space {
@@ -388,12 +388,12 @@ kbd {
   overscroll-behavior-x: none;
 }
 .drawing-space {
-  transform: translateX(-22%);
+  transform: translateX(-18px);
   opacity: 0;
   pointer-events: none;
 }
 .show-canvas .book-space {
-  transform: translateX(24%);
+  transform: translateX(18px);
   opacity: 0;
   pointer-events: none;
 }

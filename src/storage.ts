@@ -19,6 +19,7 @@ type ReadingRecord = {
   summary: RecentBook;
   reading: Reading;
   settings: Settings;
+  canvasState?: DocumentData['drawing']['appState'];
 };
 
 function coverURL(book: Book & { coverPath?: string }) {
@@ -55,7 +56,7 @@ export function recentBook(doc: DocumentData): RecentBook {
 }
 
 function readingRecord(doc: DocumentData): ReadingRecord {
-  return { id: readingKey(doc.id), summary: recentBook(doc), reading: doc.reading, settings: doc.settings };
+  return { id: readingKey(doc.id), summary: recentBook(doc), reading: doc.reading, settings: doc.settings, canvasState: doc.drawing?.appState };
 }
 
 let database: Promise<IDBDatabase> | null = null;
@@ -68,7 +69,7 @@ export function checkpointDocument(doc: DocumentData, readingOnly = false) {
   try {
     const content = readingOnly ? {} : { chapters: doc.book.chapters, history: doc.history, drawing: doc.drawing };
     localStorage.setItem(recoveryKey, JSON.stringify({
-      id: doc.id, reading: doc.reading, settings: doc.settings, readingOnly, ...content
+      id: doc.id, reading: doc.reading, settings: doc.settings, canvasState: doc.drawing?.appState, readingOnly, ...content
     }));
   } catch {}
 }
@@ -80,7 +81,10 @@ export function recoverDocument(doc: DocumentData): DocumentData {
       const r = JSON.parse(text);
       if (r.id !== doc.id) return doc;
       const recovered = { ...doc, reading: r.reading, settings: r.settings };
-      if (r.readingOnly) return recovered;
+      if (r.readingOnly) {
+        if (r.canvasState && doc.drawing) recovered.drawing = { ...doc.drawing, appState: r.canvasState };
+        return recovered;
+      }
       if (Array.isArray(r.chapters)) {
         return { ...recovered, book: { ...doc.book, chapters: r.chapters }, history: r.history, drawing: r.drawing };
       }
@@ -118,6 +122,7 @@ export async function readDocument(id: string): Promise<DocumentData | undefined
       if (doc && entry && entry.summary.updated >= doc.updated) {
         doc.reading = entry.reading;
         doc.settings = entry.settings;
+        if (entry.canvasState && doc.drawing) doc.drawing.appState = entry.canvasState;
         doc.updated = entry.summary.updated;
       }
       resolve(doc);

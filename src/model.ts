@@ -130,11 +130,6 @@ export function initialDocument(book:Book):DocumentData {
   return {version:2,id:book.id,book,reading:{chapter:Math.max(0,intro),spread:0,anchor:null,mode:'book'},settings:{fontSize:20,font:'serif',layout:'comfortable',paper:'white'},history:[],drawing:{elements:[],files:{},appState:{viewBackgroundColor:'#fafaf9',currentItemFontFamily:2,currentItemFontSize:20,currentItemRoughness:0,currentItemStrokeColor:'#343434',currentItemStrokeWidth:1,currentItemFillStyle:'solid',currentItemBackgroundColor:'transparent',scrollX:0,scrollY:0,zoom:{value:1}}},updated:Date.now()};
 }
 
-export function wrapCanvasText(text:string,width=340,fontSize=20):string {
-  const ctx=document.createElement('canvas').getContext('2d')!;ctx.font=`${fontSize}px Helvetica, "PingFang SC", sans-serif`;
-  return text.split('\n').map(line=>{let out='',current='';for(const char of line){if(current&&ctx.measureText(current+char).width>width){out+=current+'\n';current=char;}else current+=char;}return out+current;}).join('\n');
-}
-
 export function canvasAppState(state:any) {
   const keys=['viewBackgroundColor','scrollX','scrollY','zoom','currentItemFontFamily','currentItemFontSize','currentItemRoughness','currentItemStrokeColor','currentItemStrokeWidth','currentItemFillStyle','currentItemBackgroundColor'];
   return Object.fromEntries(keys.filter(k=>state[k]!==undefined).map(k=>[k,state[k]]));

@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fbf6ee">
-  <title>简页 — 把书读成自己的样子</title>
-  <meta name="description" content="一款可以边读边写的 Mac EPUB 阅读器。把想法写进字里行间，摘录到画布，随时跳回原文。下载简页 0.6.0，或在浏览器里试读《雨停以后》。">
-  <meta property="og:title" content="简页 — 把书读成自己的样子">
+  <title>简页 — 摘下一句，接着读。</title>
+  <meta name="description" content="一款可以边读边写的 Mac EPUB 阅读器。把想法写进字里行间，摘录到画布，随时跳回原文。下载简页 0.6.1，或在浏览器里试读《靠海的那一边》。">
+  <meta property="og:title" content="简页 — 摘下一句，接着读。">
   <meta property="og:description" content="可以边读边写的 Mac EPUB 阅读器。">
-  <meta property="og:image" content="/media/book.webp">
-  <link rel="icon" href="/media/mark.svg" type="image/svg+xml">
-  <link rel="preload" as="font" type="font/woff2" href="/media/titles.woff2" crossorigin>
-  <link rel="preload" as="image" href="/media/book.webp">
-  <link rel="stylesheet" href="/style.css">
-  <script src="/site.js" type="module"></script>
+  <meta property="og:image" content="https://qzc123-123.github.io/jianye/media/coast.webp">
+  <link rel="icon" href="/media/mark.svg?v=061" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="/media/titles.woff2?v=061" crossorigin>
+  <link rel="preload" as="image" href="/media/coast.webp">
+  <link rel="stylesheet" href="/style.css?v=061">
+  <script src="/site.js?v=061" type="module"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -23,75 +23,135 @@
   <symbol id="get" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></symbol>
   <symbol id="exit" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
   <symbol id="apple" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M17.15.65a5.57 5.57 0 0 1-1.27 3.92c-.83.98-2.17 1.75-3.48 1.64a5 5 0 0 1 1.3-3.77c.83-.97 2.24-1.7 3.45-1.79ZM20.97 8.33a5.18 5.18 0 0 0-2.46 4.37c.03 3.31 2.91 4.42 2.95 4.43-.03.08-.47 1.58-1.53 3.14-1 1.36-1.98 2.76-3.56 2.78-1.56.03-2.06-.9-3.86-.9-1.8 0-2.37.88-3.86.93-1.52.05-2.68-1.51-3.69-2.87C2.94 17.31 1.4 12 3.49 8.61a5.78 5.78 0 0 1 4.9-2.86c1.55-.03 2.99 1.02 3.89 1.02.9 0 2.58-1.24 4.38-1.05 1.69.05 3.24.89 4.31 2.61Z"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C8 3 4 4 2 4.5v14c3-.5 7-1 10 1.5 3-2.5 7-2 10-1.5v-14C20 4 16 3 12 6Zm0 0v14"/></symbol>
+  <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 3.5A1.5 1.5 0 0 1 6.5 2h11A1.5 1.5 0 0 1 19 3.5V22l-7-4.5L5 22Z"/></symbol>
+  <symbol id="board" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 10h18M10 10v11"/></symbol>
 </svg>
 <header>
   <div class="bar">
-    <a href="#home" class="brand"><img src="/media/mark.svg" alt="" width="36" height="36">简页</a>
+    <a class="brand" href="#home"><img src="/media/mark.svg?v=061" alt="" width="39" height="37">简页</a>
     <nav id="links" aria-label="主导航">
-      <a href="#features">功能</a>
+      <a href="#story">阅读体验</a>
+      <a href="#updates">本次更新</a>
       <a href="#upload">在线试读</a>
-      <button data-news>更新日志</button>
       <a href="#faq">常见问题</a>
     </nav>
     <div class="right">
-      <a class="git" href="https://github.com/qzc123-123/jianye" aria-label="在 GitHub 查看源码" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.18C5.89 21.27 5.22 19.2 5.22 19.2c-.53-1.33-1.3-1.69-1.3-1.69-1.06-.72.08-.7.08-.7 1.18.08 1.79 1.2 1.79 1.2 1.04 1.77 2.71 1.26 3.37.97.1-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.2a11.48 11.48 0 0 1 5.82 0c2.22-1.51 3.2-1.2 3.2-1.2.64 1.6.24 2.78.12 3.08a4.52 4.52 0 0 1 1.2 3.12c0 4.46-2.72 5.43-5.31 5.72.43.36.8 1.07.8 2.16v3.17c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
-      </a>
-      <a class="pill small" href="/downloads/Jianye-macOS.zip" download data-download>下载简页 <svg class="icon"><use href="#get"/></svg></a>
-      <button class="hamburger" aria-expanded="false" aria-controls="links" aria-label="菜单"><i></i><i></i></button>
+      <a href="https://github.com/qzc123-123/jianye" class="github" target="_blank" rel="noopener">GitHub <svg class="icon"><use href="#out"/></svg></a>
+      <a class="pill small" href="/downloads/Jianye-macOS.zip" data-download download><svg class="icon"><use href="#apple"/></svg>下载 Mac 版</a>
+      <button class="hamburger" aria-controls="links" aria-expanded="false" aria-label="菜单"><i></i><i></i></button>
     </div>
   </div>
+  <div class="progress"></div>
 </header>
 <main>
-  <section id="home">
-    <div class="plate"><img src="/media/book.webp" width="1672" height="941" fetchpriority="high" alt="书页间的水墨山峦随风展开，一根朱红书签飘在空中"></div>
-    <div class="hero-copy">
-      <button data-news class="version"><i></i>简页 0.6.0 现已推出 <svg class="icon"><use href="#out"/></svg></button>
-      <h1><span><b>把书读成</b></span><span><b>自己的样子<em>。</em></b></span></h1>
-      <p>一款可以边读边写的 Mac EPUB 阅读器。<br>在字里行间写下想法，把喜欢的句子摘到画布。</p>
+  <section id="home" aria-labelledby="headline">
+    <div class="seascape">
+      <img src="/media/coast.webp" width="1672" height="941" alt="一本摊开的书，纸页折出蓝色的山与海，一列朱红色列车行驶在跨海大桥上。" fetchpriority="high">
+      <canvas aria-hidden="true"></canvas>
+    </div>
+    <div class="titleblock">
+      <a href="#updates" class="version"><svg width="12" height="17" viewBox="0 0 12 17" fill="currentColor"><path d="M0 0h12v17l-6-4-6 4z"/></svg>简页 0.6.1 <span>现已发布</span><svg class="icon"><use href="#next"/></svg></a>
+      <h1 id="headline">摘下一句，<span>接着读<svg viewBox="0 0 234 18" preserveAspectRatio="none" aria-hidden="true"><path d="M2 15Q84 1 160 5Q204 6 231 12M21 15Q94 4 177 8" pathLength="1"/></svg></span>。</h1>
+      <p>一款能边读边写的 Mac EPUB 阅读器。<br>摘录喜欢的句子，不必离开正在读的书页。</p>
       <div class="actions">
-        <a class="pill" data-download href="/downloads/Jianye-macOS.zip" download><svg class="icon"><use href="#apple"/></svg>下载 Mac 版</a>
-        <button class="watch"><i><svg viewBox="0 0 14 14"><path fill="currentColor" d="M3 2q0-1.6 1.5-.8L13 6q1.6 1 0 2l-8.5 4.8Q3 13.6 3 12Z"/></svg></i>观看影片 <small>00:36</small></button>
+        <button class="pill sample"><svg class="icon"><use href="#book"/></svg>开始试读</button>
+        <button class="watch"><i><svg viewBox="0 0 12 12"><path d="M2 1q0-1 1-.5l8 4.7q1.3.8 0 1.6l-8 4.7q-1 .5-1-.5Z"/></svg></i>观看短片 <small>00:48</small></button>
       </div>
     </div>
-    <div class="baseline">
-      <a href="#features"><svg class="icon"><use href="#down"/></svg>向下探索</a>
-      <button id="sound" aria-pressed="false"><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span>聆听雨声</span></button>
+    <a class="dive" href="#story" aria-label="往下读，了解简页"><svg class="icon"><use href="#down"/></svg></a>
+  </section>
+
+  <section id="story" aria-label="在旅途中体验简页">
+    <div class="spread">
+      <div class="scenes">
+        <article data-chapter="0">
+          <div class="chapter"><span>01</span>在列车上</div>
+          <h2>想摘下一句，<br>也想继续往下读。</h2>
+          <p>以前要切到画布，再回书里找刚才那一行。现在选中文字按 <kbd>⌘ E</kbd>，摘录就会送到画布，书页留在眼前。</p>
+          <button class="textlink" id="clip">试着摘下这句话 <svg class="icon"><use href="#next"/></svg></button>
+        </article>
+        <article data-chapter="1">
+          <div class="chapter"><span>02</span>到站之前</div>
+          <h2>读到下一行，<br>才懂上一句。</h2>
+          <p>“那也是她第一次看海。”<br>你忽然想到了什么，直接写进字里行间。到站了，按 <kbd>⌘ D</kbd> 给这一页留个书签。</p>
+          <button class="textlink" id="mark"><svg class="icon"><use href="#bookmark"/></svg><span>给这一页加书签</span></button>
+        </article>
+        <article data-chapter="2">
+          <div class="chapter"><span>03</span>夜里，回到家</div>
+          <h2>换过几本书，<br>也接得上。</h2>
+          <p>按 <kbd>⇧ ⌘ O</kbd> 打开最近阅读，从本机书架翻回这本书。再去画布看看，一路上摘下的句子，放在一起又有了新的意思。</p>
+          <button class="textlink" id="switch"><span>看看摘录画布</span> <svg class="icon"><use href="#next"/></svg></button>
+        </article>
+      </div>
+
+      <div class="stage" data-active="0">
+        <div class="device">
+          <div class="folio">
+            <div class="topline">
+              <div class="lights"><i></i><i></i><i></i></div>
+              <span>靠海的那一边</span>
+              <button class="bookmark" aria-pressed="false" aria-label="添加本页书签"><svg class="icon"><use href="#bookmark"/></svg></button>
+            </div>
+            <div class="prose">
+              <h3>靠海的那一边</h3>
+              <p>列车快到海边，母亲站起来，拍拍我的肩。</p>
+              <p><button class="quotation" aria-label="把这句话摘到画布">她把靠窗的位子让给了我。</button></p>
+              <p class="next-line">那也是她第一次看海。</p>
+              <p class="annotation">她也想坐在窗边。</p>
+              <p class="rest">我往里挪了挪。两张脸挤在一扇窗里，看着同一片蓝。</p>
+            </div>
+            <div class="pagebar"><button id="canvas-toggle" aria-label="查看摘录画布"><svg class="icon"><use href="#board"/></svg>画布</button><span>3 / 6</span><i></i></div>
+            <div class="notice" role="status"></div>
+          </div>
+          <div class="clippings" hidden>
+            <img loading="lazy" src="/media/excerpts.webp" alt="《靠海的那一边》画布，母亲让出座位，回家时一人一扇窗。">
+            <button class="source"><svg class="icon"><use href="#next"/></svg>回到原文</button>
+          </div>
+        </div>
+        <div class="caption"><span class="indicator"><i></i><i></i><i></i></span><span id="scene-caption">交互演示 · 选中即摘</span></div>
+      </div>
     </div>
   </section>
-  <section id="features">
-    <div class="intro reveal">
-      <div class="eyebrow">阅读与书写</div>
-      <h2>从一句话，到一张画布。</h2>
-    </div>
-    <div class="showcase reveal">
-      <div class="choices">
-        <div><button aria-expanded="true" aria-controls="desc1"><small>01</small>写进书里</button>
-          <div id="desc1"><p>把光标放进正文，直接写下批注。暂时不想读的句子可以淡去，原文还留在原来的地方。</p></div></div>
-        <div><button aria-expanded="false" aria-controls="desc2"><small>02</small>摘到画布</button>
-          <div id="desc2" inert><p>选中文字，按 ⌘E 摘录，接着读下一行。读完再把摘录摆开、连线，点一下就能回到原文。</p></div></div>
-        <div><button aria-expanded="false" aria-controls="desc3"><small>03</small>接着读</button>
-          <div id="desc3" inert><p>入夜换成夜蓝纸色，按 ⌘D 留下书签。下次从最近阅读打开，书会翻到上次停下的地方。</p></div></div>
+
+  <section id="updates">
+    <div class="updates-wrap">
+      <div class="update-heading reveal">
+        <div class="chapter"><span>0.6</span>系列更新</div>
+        <h2>少几次来回，<br>多读几行。</h2>
+        <button class="watch textlink"><i><svg viewBox="0 0 12 12"><path d="M2 1q0-1 1-.5l8 4.7q1.3.8 0 1.6l-8 4.7q-1 .5-1-.5Z"/></svg></i>观看《下一行》</button>
       </div>
-      <button class="preview" aria-label="放大查看应用界面">
-        <img width="2320" height="1440" loading="lazy" src="/media/reading.webp" alt="在《雨停以后》的双页中选中文字，浮动菜单随手可用">
-        <img width="2320" height="1440" loading="lazy" hidden src="/media/canvas.webp" alt="简页的画布上排着相互关联的摘录">
-        <img width="2320" height="1440" loading="lazy" hidden src="/media/night.webp" alt="《雨停以后》的夜读界面">
-        <span><svg class="icon"><use href="#out"/></svg></span>
-      </button>
+      <div class="updates reveal">
+        <button class="update" data-art="excerpts">
+          <span><strong>自由画布</strong><small>短句按字宽收紧，长句自动换行。手写和简洁两种字形随时切换。</small></span><kbd>0.6.1</kbd><svg class="icon"><use href="#out"/></svg>
+        </button>
+        <button class="update" data-art="selection">
+          <span><strong>原页摘录</strong><small>存到画布，阅读位置不变。</small></span><kbd>⌘ E</kbd><svg class="icon"><use href="#out"/></svg>
+        </button>
+        <button class="update" data-art="marked">
+          <span><strong>书签与进度跳转</strong><small>给关键页加书签。拖动进度条跳页后，一键返回。</small></span><kbd>⌘ D</kbd><svg class="icon"><use href="#out"/></svg>
+        </button>
+        <button class="update" data-art="shelf">
+          <span><strong>最近阅读</strong><small>按书名或封面找回打开过的书。</small></span><kbd>⇧ ⌘ O</kbd><svg class="icon"><use href="#out"/></svg>
+        </button>
+        <button class="update" data-art="narrow">
+          <span><strong>窄窗与排版</strong><small>和笔记并排放，单页、双页和行距都可调。</small></span><kbd>Aa</kbd><svg class="icon"><use href="#out"/></svg>
+        </button>
+      </div>
     </div>
   </section>
   <section id="upload">
+    <img src="/media/moon.webp" alt="" class="night" width="1672" height="941" loading="lazy">
     <div class="reveal">
-      <img class="still" loading="lazy" width="400" src="/media/still.webp" alt="">
-      <h2>现在，翻开一本书。</h2>
-      <p>把 EPUB 拖到这里，或从简页的短篇开始。</p>
+      <svg class="icon"><use href="#book"/></svg>
+      <h2>今晚，读哪一本？</h2>
+      <p>读完列车上的故事，或把自己的 EPUB 拖进来。</p>
       <div class="actions">
-        <button class="pill" id="sample">试读《雨停以后》<svg class="icon"><use href="#next"/></svg></button>
-        <button id="pick">选择自己的 EPUB <svg class="icon"><use href="#get"/></svg></button>
+        <button class="pill sample" id="sample">读《靠海的那一边》<svg class="icon"><use href="#next"/></svg></button>
+        <button id="pick"><svg class="icon"><use href="#get"/></svg>选择 EPUB</button>
         <input type="file" accept=".epub,application/epub+zip" hidden>
       </div>
-      <small id="status" role="status">只在当前浏览器打开，书和笔记不会上传。</small>
+      <small id="status" role="status">无需注册。书和笔记只保存在当前浏览器。</small>
     </div>
   </section>
   <section id="faq" class="reveal">
@@ -101,38 +161,32 @@
       <details><summary>在线试读和 Mac 版有什么区别？</summary><p>在线试读使用相同的阅读和画布功能，数据保存在当前浏览器，清除网站数据也会清除记录。Mac 版安装后可以离线使用，支持从 Finder 打开书籍。两边的书架独立，需要迁移时请先保存阅读副本。</p></details>
       <details><summary>写进书里的内容会改动原文件吗？</summary><p>原始 EPUB 会保持不变。简页自动在本机保存进度与编辑。按 ⌘S 保存包含书签、编辑和画布的阅读副本，或从「更多」导出编辑后的 EPUB。</p></details>
       <details><summary>如何安装？首次打开时遇到系统提示怎么办？</summary><p>适用于 macOS 14 及更新版本，支持 Apple 芯片与 Intel。双击解压安装包，把「简页」拖入「应用程序」。当前版本使用临时签名，尚未经过 Apple 公证。若提示无法验证开发者，请先核实来源和<a href="/downloads/SHA256SUMS" download>校验值</a>，再按 <a href="https://support.apple.com/zh-cn/102445" target="_blank" rel="noopener">Apple 说明</a>在「隐私与安全性」中确认。</p></details>
-      <details><summary>简页需要注册或付费吗？</summary><p>当前版本免费下载，无需账号。安装后就可以打开自己的书，也可以先读一读随附的《雨停以后》。</p></details>
+      <details><summary>简页需要注册或付费吗？</summary><p>当前版本免费下载，无需账号。安装后就可以打开自己的书，也可以先读一读Mac 版随附的《雨停以后》。</p></details>
     </div>
   </section>
 </main>
 <footer>
-  <a class="brand" href="#home"><img src="/media/mark.svg" alt="" width="32" height="32">简页</a>
+  <a class="brand" href="#home"><img src="/media/mark.svg?v=061" alt="" width="32" height="32">简页</a>
   <a href="https://github.com/qzc123-123/jianye" target="_blank" rel="noopener">GitHub ↗</a>
-  <button data-news>版本 0.6.0</button>
+  <a href="#updates">简页 0.6.1</a>
   <a href="#home">回到顶部 ↑</a>
 </footer>
 <dialog id="sheet" aria-labelledby="sheet-title">
   <button class="close" aria-label="关闭"><svg class="icon"><use href="#exit"/></svg></button>
-  <div class="eyebrow">简页 · 0.6.0</div>
-  <h2 id="sheet-title"></h2>
-  <div id="news">
-    <h3>摘下一句，留在这一页</h3><p>选中文字按 ⌘E，简页会把摘录放进画布，书页留在眼前。</p>
-    <h3>找得到，也回得去</h3><p>⌘D 添加书签，⌘F 搜索全书。拖动底部进度条跳页后，还可以一键返回。</p>
-    <h3>从上次停下的地方继续</h3><p>⇧⌘O 唤出最近阅读。窗口变窄时，双页会自动收成单页。</p>
-    <a href="https://github.com/qzc123-123/jianye/releases" target="_blank" rel="noopener">查看全部版本 ↗</a>
-  </div>
-  <div id="install" hidden>
+  <div class="eyebrow">简页 · 0.6.1</div>
+  <h2 id="sheet-title">安装简页</h2>
+  <div id="install">
     <p>适用于 macOS 14 及以上，支持 Apple 芯片与 Intel。</p>
-    <h3>安装简页</h3><p>双击解压 Jianye-macOS.zip，把「简页」拖入「应用程序」。</p>
+    <h3>下载后</h3><p>双击解压 Jianye-macOS.zip，把「简页」拖入「应用程序」。</p>
     <h3>首次打开</h3><p>当前版本使用临时签名，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者，请先核对来源与<a href="/downloads/SHA256SUMS" download>校验值</a>，再根据 <a href="https://support.apple.com/zh-cn/102445" target="_blank" rel="noopener">Apple 说明</a>操作。</p>
-    <a href="https://github.com/qzc123-123/jianye/releases/download/v0.6.0/Jianye-macOS.zip">下载没有开始？从 GitHub 获取 ↗</a>
+    <a href="https://github.com/qzc123-123/jianye/releases/download/v0.6.1/Jianye-macOS.zip">下载没有开始？从 GitHub 获取 ↗</a>
   </div>
 </dialog>
 <dialog id="screen" aria-label="简页展示">
   <button class="close" aria-label="关闭"><svg class="icon"><use href="#exit"/></svg></button>
-  <video hidden controls playsinline preload="none" data-poster="/media/poster.webp" aria-label="简页 0.6.0 更新短片《读到这里》"></video>
+  <video hidden controls playsinline preload="none" data-poster="/media/next.webp" aria-label="简页 0.6.1 更新短片《下一行》"></video>
   <img hidden alt="">
-  <a class="film-dl" href="/media/film.mp4" download="简页·读到这里.mp4">下载影片 <svg class="icon"><use href="#get"/></svg></a>
+  <a class="film-dl" href="/media/next.mp4" download="简页·下一行.mp4">下载影片 <svg class="icon"><use href="#get"/></svg></a>
 </dialog>
 <dialog id="reader" aria-label="在线阅读">
   <div><button class="close"><svg class="icon"><use href="#next"/></svg>返回简页官网</button><span>在线试读</span><button id="wide">全屏阅读</button></div>

@@ -16,36 +16,50 @@ try {
     assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
     const click = (sel) => page.locator(sel).first().click();
     await click('.version');
-    assert(await page.locator('#news').isVisible());
-    await page.keyboard.press('Escape');
-    await click('#sound');
-    await page.waitForFunction(() => document.querySelector('#sound').getAttribute('aria-pressed') === 'true');
-    await click('.watch');
+    assert.equal(new URL(page.url()).hash, '#updates');
+    for (const img of ['excerpts', 'selection', 'marked', 'shelf', 'narrow']) {
+      await click('.update[data-art="'+img+'"]');
+      await page.waitForFunction(name => {
+        const pic = document.querySelector('#screen img');
+        return pic.src.endsWith('/'+name+'.webp') && pic.complete && pic.naturalWidth > 1000;
+      },img);
+      await click('#screen img');
+      assert(await page.locator('#screen.zoomed').isVisible());
+      await click('#screen .close');
+      await page.waitForFunction(() => !document.querySelector('#screen img').hasAttribute('src'));
+    }
+    await click('#updates .watch');
     await page.waitForFunction(() => document.querySelector('video').currentTime > .1);
-    assert(Math.abs(await page.locator('video').evaluate(v => v.duration) - 36) < .1);
+    assert(Math.abs(await page.locator('video').evaluate(v => v.duration) - 48) < .1);
     await click('#screen .close');
     await page.waitForFunction(() => !document.querySelector('video').hasAttribute('src'));
-    await click('#sound');
     if (width < 760) await click('.hamburger');
     await click('nav a');
-    for (const [i, img] of ['canvas','night','reading'].entries()) {
-      await page.locator('.choices button').nth((i+1)%3).click();
-      await page.waitForFunction(name => {
-        const pic=document.querySelector('.preview img:not([hidden])');
-        return pic.src.includes(name) && pic.naturalWidth > 1000;
-      },img);
-    }
-    await click('.preview');
-    await click('#screen img');
-    await click('#screen .close');
+    const scene = async i => {
+      await page.locator('article').nth(i).evaluate((el, mobile) => {
+        el.scrollIntoView({block:'center',behavior:'instant'});
+        if (mobile) scrollBy({top:-innerHeight*.24,behavior:'instant'});
+      }, width < 760);
+      await page.locator('.stage[data-active="'+i+'"]').waitFor();
+    };
+    await scene(0);
+    await click('#clip');
+    await page.locator('.stage.saved .notice.on').waitFor();
+    await scene(1);
+    await click('#mark');
+    await page.locator('.bookmark[aria-pressed=true]').waitFor();
+    await scene(2);
+    await click('.source');
+    await page.locator('.folio:not([inert])').waitFor();
     await click('#sample');
     const frame = page.frameLocator('#reader iframe');
     await frame.locator('.book-flow .book-run').first().waitFor();
-    assert((await frame.locator('body').innerText()).includes('雨停以后'));
+    assert.equal(await frame.locator('body').evaluate(() => window.jianye.document.book.title), '靠海的那一边');
     await click('#reader .close');
     await page.locator('#reader').waitFor({state:'hidden'});
     await page.locator('#upload input').setInputFiles('public/books/jianye-sample.epub');
     await frame.locator('.book-flow .book-run').first().waitFor();
+    assert.equal(await frame.locator('body').evaluate(() => window.jianye.document.book.title), '雨停以后');
     await click('#reader .close');
     await page.locator('#reader').waitFor({state:'hidden'});
     await click('summary');
@@ -54,7 +68,7 @@ try {
       const [result] = await Promise.all([page.waitForEvent('download'),click('.pill.small')]);
       const digest = createHash('sha256').update(await readFile(await result.path())).digest('hex');
       assert((await readFile('release/SHA256SUMS','utf8')).startsWith(digest));
-      assert(await page.locator('#install').isVisible());
+      await page.locator('#install').waitFor();
     }
     await page.close();
     console.log('通过',width);

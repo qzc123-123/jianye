@@ -48,6 +48,7 @@ try {
     doc.book.chapters[1].blocks[0].runs[0].text = '改过正文';
     doc.history = [];
     doc.drawing.elements = [];
+    doc.drawing.appState = { scrollX: -120, scrollY: 80, zoom: { value: 1.25 } };
     await api.writeReading(doc);
     const second = await api.listRecentBooks();
     Object.assign(store, { get, put });
@@ -93,6 +94,7 @@ try {
     history: [{ text: '批注' }], drawing: { elements: [{ text: '摘录' }] }
   });
   expect(result.current.book.chapters[1].blocks[0].runs[0].text).toBe('一二三四');
+  expect(result.saved.drawing.appState).toEqual({ scrollX: -120, scrollY: 80, zoom: {value:1.25} });
   expect(result.small.chapters).toBeUndefined();
   expect(result.saved.history).toHaveLength(2);
   expect(result.saved.reading.chapter).toBe(0);

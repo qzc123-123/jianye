@@ -1,14 +1,14 @@
 {
   "name": "jianye-reader",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc -b && vite build && node scripts/prepare-web-assets.mjs build",
     "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
     "test": "node --experimental-strip-types --test tests/model.test.mjs",
-    "test:release": "node tests/release.e2e.mjs && node tests/reader-navigation.e2e.mjs && node tests/workflow.e2e.mjs && node tests/storage.e2e.mjs",
+    "test:release": "node tests/release.e2e.mjs && node tests/reader-navigation.e2e.mjs && node tests/workflow.e2e.mjs && node tests/storage.e2e.mjs && node tests/canvas.e2e.mjs",
     "predev": "node scripts/prepare-web-assets.mjs dev",
     "package:mac": "npm run build && ./scripts/package-macos.sh",
     "build:website": "tsc -b && node scripts/website.mjs"

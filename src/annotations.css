@@ -552,3 +552,27 @@
     white-space: nowrap;
   }
 }
+
+/* Keep the drawing surface clear and text adjustments near the selection tools. */
+.canvas-context .text-format {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ink);
+  font: 12px/1.2 -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.text-format button { display: grid; place-items: center; border-radius: 6px; height: 28px; min-width: 24px; }
+.text-format button:first-child { padding-inline: 8px; background: var(--control); margin-right: 3px; }
+.text-format button:hover { color: var(--accent); background: var(--control); }
+.canvas-context { gap: 6px; right: 15px; white-space: nowrap; }
+.canvas-context .ink-colors button { position: relative; }
+.canvas-context .ink-colors button::before { content: ''; position: absolute; inset: -6px -4px; }
+@media(max-width:1000px) {
+  .canvas-context { top: 128px; right: 14px; }
+}
+@media(max-width:430px) {
+  .canvas-context { right: 50%; transform: translateX(50%); gap: 2px; }
+  .canvas-context > button { gap: 3px; }
+  .canvas-context > button:first-child svg { display: none; }
+}
