@@ -62,7 +62,7 @@ final class LocalServer {
         let file = root.appendingPathComponent(relative).standardizedFileURL
         guard file.path.hasPrefix(root.standardizedFileURL.path + "/") else { connection.cancel(); return }
         guard let data = try? Data(contentsOf: file) else { send(connection, data: Data("Not found".utf8), type: "text/plain", status: "404 Not Found"); return }
-        let types = ["html":"text/html; charset=utf-8", "js":"text/javascript; charset=utf-8", "css":"text/css; charset=utf-8", "json":"application/json", "svg":"image/svg+xml", "png":"image/png", "jpg":"image/jpeg", "jpeg":"image/jpeg", "woff2":"font/woff2", "woff":"font/woff", "epub":"application/epub+zip"]
+        let types = ["html":"text/html; charset=utf-8", "js":"text/javascript; charset=utf-8", "css":"text/css; charset=utf-8", "json":"application/json", "svg":"image/svg+xml", "png":"image/png", "glb":"model/gltf-binary", "webp":"image/webp", "mp3":"audio/mpeg", "jpg":"image/jpeg", "jpeg":"image/jpeg", "woff2":"font/woff2", "woff":"font/woff", "epub":"application/epub+zip"]
         send(connection, data: data, type: types[file.pathExtension] ?? "application/octet-stream")
     }
 }

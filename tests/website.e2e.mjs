@@ -20,7 +20,7 @@ try {
     const click = (sel) => page.locator(sel).first().click();
     await click('.version');
     assert.equal(new URL(page.url()).hash, '#updates');
-    for (const img of ['excerpts', 'selection', 'marked', 'shelf', 'narrow']) {
+    for (const img of ['winter', 'library', 'beach', 'excerpts', 'selection', 'marked', 'shelf', 'narrow']) {
       await click('.update[data-art="'+img+'"]');
       await page.waitForFunction(name => {
         const pic = document.querySelector('#screen img');
@@ -58,6 +58,7 @@ try {
     const frame = page.frameLocator('#reader iframe');
     await frame.locator('.book-flow .book-run').first().waitFor();
     assert.equal(await frame.locator('body').evaluate(() => window.jianye.document.book.title), '靠海的那一边');
+    await frame.locator('.book-space[data-space=ready],.room-ready').first().waitFor();
     await click('#reader .close');
     await page.locator('#reader').waitFor({state:'hidden'});
     await page.locator('#upload input').setInputFiles('public/books/jianye-sample.epub');

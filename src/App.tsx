@@ -11,6 +11,12 @@ import {
   List,
   Loader2,
   PanelsTopLeft,
+  Images,
+  SquareMousePointer,
+  Volume2,
+  VolumeX,
+  Scan,
+  Minimize,
   Search,
   X,
 } from 'lucide-react';
@@ -35,6 +41,8 @@ import {
   type Panel,
 } from './Panels';
 import { Welcome, Library } from './Library';
+import { RoomView, ScenicPause, SceneMenu, roomStyle, useReadingScene } from './Scene';
+import { useAmbience } from './ambience';
 import { Progress } from './Progress';
 import { useDocumentSave } from './useDocumentSave';
 
@@ -60,7 +68,7 @@ export function App() {
   const [documentEpoch, setDocumentEpoch] = useState(0),
     documentEpochRef = useRef(0);
   const [panel, setPanel] = useState<Panel | null>(null),
-    [popover, setPopover] = useState<'settings' | 'more' | null>(null),
+    [popover, setPopover] = useState<'settings' | 'more' | 'scene' | null>(null),
     [notes, setNotes] = useState<string[]>([]),
     [query, setQuery] = useState('');
   const [pages, setPages] = useState({ first: 1, total: 0 }),
@@ -116,6 +124,22 @@ export function App() {
     }
   }, [documentEpoch]);
   const isCanvas = doc?.reading.mode === 'canvas' || dragPreview;
+  const [room, setRoom] = useReadingScene(personal);
+  const scene = room.scene;
+  const sound = useAmbience(scene, room.volume, !!doc && !isCanvas && !loading, notify);
+  function chooseRoom(patch: Partial<typeof room>) {
+    if (
+      (patch.scene && patch.scene !== scene && (patch.scene === 'plain' || scene === 'plain')) ||
+      'near' in patch
+    ) {
+      // Keep the same location across a sequence of view changes. Replacing
+      // it with the first glyph after every reflow creeps backwards by a page.
+      const anchor = docRef.current?.reading.anchor;
+      if (anchor && readerRef.current?.isVisible(anchor)) commit();
+      else updateSettings({});
+    }
+    setRoom(patch);
+  }
   useLayoutEffect(() => {
     if (isCanvas || mountCanvas) {
       prepareCanvas();
@@ -134,7 +158,7 @@ export function App() {
     if (panel === next) close();
     else show(next);
   };
-  const menu = (next: 'settings' | 'more') => {
+  const menu = (next: 'settings' | 'more' | 'scene') => {
     setPanel(null);
     setPopover(popover === next ? null : next);
   };
@@ -267,7 +291,10 @@ export function App() {
               color,
               preserveColor,
               role: kind,
-              source: { ...makeAnchor(current.book, current.reading.chapter, p.blockId, from), title: source.title },
+              source: {
+                ...makeAnchor(current.book, current.reading.chapter, p.blockId, from),
+                title: source.title,
+              },
             });
           lastBlock = p.blockId;
         }
@@ -400,11 +427,28 @@ export function App() {
     const move = (e: PointerEvent) => {
       clearTimeout(timer);
       if (e.clientY < 64 || e.clientY > innerHeight - 48) setChromeVisible(true);
-      else timer = setTimeout(() => setChromeVisible(false), 1800);
+      else {
+        const focused = document.activeElement;
+        if (
+          e.pointerType === 'mouse' &&
+          focused instanceof HTMLButtonElement &&
+          focused.closest('.window-toolbar,.room-tools,.canvas-tab')
+        )
+          focused.blur();
+        timer = setTimeout(() => setChromeVisible(false), 1800);
+      }
     };
+    const tap = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch' || !(e.target as Element).closest('.reader-view')) return;
+      clearTimeout(timer);
+      setChromeVisible(true);
+      timer = setTimeout(() => setChromeVisible(false), 2600);
+    };
+    document.addEventListener('pointerdown', tap);
     document.addEventListener('pointermove', move);
     return () => {
       clearTimeout(timer);
+      document.removeEventListener('pointerdown', tap);
       document.removeEventListener('pointermove', move);
     };
   }, [doc, returnTo]);
@@ -497,14 +541,22 @@ export function App() {
     if (work) work.inert = !!panel || !!popover || !!loading;
   }, [doc?.reading.mode, dragPreview, panel, popover, loading, documentEpoch]);
   useLayoutEffect(() => {
-    const scope = document.querySelector<HTMLElement>('.navigation-panel,.settings-popover,.more-popover');
+    const scope = document.querySelector<HTMLElement>(
+      '.navigation-panel,.settings-popover,.more-popover,.scene-menu',
+    );
     if (!scope) return;
     const previous = document.activeElement as HTMLElement | null;
     const focusables = () =>
       [...scope.querySelectorAll<HTMLElement>('button:not(:disabled),input,[tabindex="0"]')].filter(
         (node) => node.getClientRects().length > 0,
       );
-    (scope.querySelector<HTMLElement>('input') || focusables()[0] || scope).focus({ preventScroll: true });
+    (
+      scope.querySelector<HTMLElement>(
+        '.scene-option[aria-pressed=true],.navigation-panel input,.settings-popover input',
+      ) ||
+      focusables()[0] ||
+      scope
+    ).focus({ preventScroll: true });
     const trap = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
       const nodes = focusables();
@@ -535,7 +587,7 @@ export function App() {
     };
     const font = (e: Event) => resize((e as CustomEvent<number>).detail);
     const down = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || loading) return;
+      if (e.defaultPrevented || e.isComposing || loading || document.querySelector('.room-rest[open]')) return;
       const target = e.target as HTMLElement;
       const editable = target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
       const current = docRef.current,
@@ -706,7 +758,8 @@ export function App() {
       if (data?.format !== 'jianye-application' || data.version !== 2) throw new Error('请选择新版简页阅读副本。');
       return { data: data.document as DocumentData };
     }
-    if (!/\.epub$/i.test(file.name)) throw new Error('请打开可重排的文字版 EPUB，或简页阅读副本（.jianye.json）。');
+    if (!/\.epub$/i.test(file.name))
+      throw new Error('请打开可重排的文字版 EPUB，或简页阅读副本（.jianye.json）。');
     const book = (await importEPUB(file, (message: string) => setLoading(message))) as Book;
     const saved = await readDocument(book.id);
     return saved ? { data: saved, existing: true } : { data: recoverDocument(initialDocument(book)) };
@@ -753,7 +806,12 @@ export function App() {
       data-paper={paper}
       data-spacing={doc?.settings.spacing}
       data-columns={doc?.settings.columns}
-      style={themeVariables(paper)}
+      data-scene={doc && scene !== 'plain' ? scene : undefined}
+      data-near={room.near}
+      data-overhead={room.overhead && !room.near}
+      data-motion={room.motion}
+      data-marked={!!currentMark}
+      style={{ ...themeVariables(paper), ...roomStyle(room) }}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
@@ -826,6 +884,16 @@ export function App() {
               {!isCanvas && (
                 <>
                   <button
+                    className="scene-button"
+                    aria-label="阅读场景"
+                    title="阅读场景"
+                    aria-expanded={popover === 'scene'}
+                    onClick={() => menu('scene')}
+                  >
+                    <Images size={17} />
+                    <span>场景</span>
+                  </button>
+                  <button
                     className="bookmark-button"
                     aria-pressed={!!currentMark}
                     aria-label={currentMark ? '移除本页书签' : '添加书签'}
@@ -853,14 +921,33 @@ export function App() {
               >
                 <History size={18} />
               </button>
-              <button aria-label="更多" title="更多" aria-expanded={popover === 'more'} onClick={() => menu('more')}>
+              <button
+                aria-label="更多"
+                title="更多"
+                aria-expanded={popover === 'more'}
+                onClick={() => menu('more')}
+              >
                 <Ellipsis size={20} />
               </button>
             </div>
           </header>
           <main className="work-area">
-            <div className="book-space" aria-hidden={!!isCanvas}>
+            <div className="book-space" data-book-title={doc.book.title} aria-hidden={!!isCanvas}>
+              {scene !== 'plain' && (
+                <RoomView
+                  key={'room-' + documentEpoch}
+                  room={scene}
+                  near={room.near}
+                  overhead={room.overhead}
+                  light={room.light}
+                  lit={room.lit}
+                  motion={room.motion}
+                  active={!isCanvas && !loading}
+                  onLamp={() => chooseRoom({ lit: !room.lit })}
+                />
+              )}
               <Reader
+                framed={scene !== 'plain'}
                 key={documentEpoch}
                 ref={readerRef}
                 book={doc.book}
@@ -878,6 +965,34 @@ export function App() {
                   show('notes');
                 }}
               />
+              {scene !== 'plain' && (
+                <div className="room-tools">
+                  <ScenicPause />
+                  <button
+                    aria-label={room.overhead && !room.near ? '桌边视角' : '俯视书桌'}
+                    title={room.overhead && !room.near ? '桌边视角' : '俯视书桌'}
+                    aria-pressed={room.overhead && !room.near}
+                    onClick={() => chooseRoom({ near: false, overhead: !room.overhead || room.near })}
+                  >
+                    <SquareMousePointer size={16} />
+                  </button>
+                  <button
+                    aria-label={sound.enabled ? '关闭环境声' : '开启环境声'}
+                    title={sound.enabled ? '关闭环境声' : '开启环境声'}
+                    aria-pressed={sound.enabled}
+                    onClick={sound.toggle}
+                  >
+                    {sound.enabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+                  </button>
+                  <button
+                    aria-label={room.near ? '退回桌边' : '近距离阅读'}
+                    title={room.near ? '退回桌边' : '近距离阅读'}
+                    onClick={() => chooseRoom({ near: !room.near, overhead: false })}
+                  >
+                    {room.near ? <Minimize size={16} /> : <Scan size={16} />}
+                  </button>
+                </div>
+              )}
               <Progress
                 first={pages.first}
                 total={pages.total}
@@ -986,7 +1101,9 @@ export function App() {
       {doc && popover && (
         <>
           <button className="popover-backdrop" tabIndex={-1} aria-label="关闭菜单" onClick={close} />
-          {popover === 'settings' ? (
+          {popover === 'scene' ? (
+            <SceneMenu prefs={room} change={chooseRoom} close={close} sound={sound} />
+          ) : popover === 'settings' ? (
             <SettingsMenu settings={doc.settings} update={updateSettings} resize={resize} />
           ) : (
             <MoreMenu

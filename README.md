@@ -4,6 +4,19 @@
 
 [访问简页官网](https://qzc123-123.github.io/jianye/) · [在线试读](https://qzc123-123.github.io/jianye/#upload) · [下载 Mac 版](https://github.com/qzc123-123/jianye/releases/latest/download/Jianye-macOS.zip)
 
+## 0.7 在书桌前读书
+
+打开书后，点右上角「场景」选一处书桌。图书馆的雨落在窗上，雪夜的台灯照着书角，海边的树影会掠过书页。
+
+![雪夜暖灯](website/media/winter.webp)
+
+[看图书馆的俯视视角](website/media/library.webp) · [看夏日海边](website/media/beach.webp)
+
+- 拖动书页边缘翻页，轻拖再放手会弹回。点击正文或按方向键可以随时跳过开书镜头。
+- 点右下角咖啡杯抬头，拖动环顾，滚动调整远近。按 Esc 或点「继续阅读」回到原处。
+- 点扬声器开启环境声。每次启动默认静音。可在「场景」调音量和光线，切换桌边、俯视、近读，或回到纯净书页。
+- 实时书桌使用 WebGL 2。设备不支持时保留平面场景和可编辑书页。系统的「减少动态效果」或关闭「环境动态」可停用开书、翻页及环境动画。参见[模型、声音与纹理来源](assets/scenes/README.md)。
+
 ## 交给 Agent 安装
 
 在 Mac 上打开能操作本机终端和文件的 Agent，复制这句话。
@@ -44,7 +57,7 @@ npm test
 npm run package:mac
 ```
 
-`release/` 会生成通用安装包 `Jianye-macOS.zip`、`SHA256SUMS` 和 `Install-Jianye.sh`。本地修改界面时，可用 `npm run dev` 预览。画布基于 Excalidraw，第三方许可随应用一起分发。见 [Excalidraw 许可](native/EXCALIDRAW-LICENSE.txt) 和 [字体许可](licenses/README.md)。
+`release/` 会生成通用安装包 `Jianye-macOS.zip`、`SHA256SUMS` 和 `Install-Jianye.sh`。本地修改界面时，可用 `npm run dev` 预览。画布基于 Excalidraw，第三方许可随应用一起分发。见 [Excalidraw 许可](native/EXCALIDRAW-LICENSE.txt)、[Three.js 许可](licenses/Three-MIT.txt) 和 [字体许可](licenses/README.md)。
 
 构建后运行 `npm run preview`，另开一个终端执行 `JIANYE_CHROME_CHANNEL=chrome npm run test:release`，可在独立的 Chrome 环境检查导入、换书、分页、摘录和旧书恢复。
 

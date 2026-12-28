@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fbf6ee">
   <title>简页 — 摘下一句，接着读。</title>
-  <meta name="description" content="一款可以边读边写的 Mac EPUB 阅读器。把想法写进字里行间，摘录到画布，随时跳回原文。下载简页 0.6.2，或在浏览器里试读《靠海的那一边》。">
+  <meta name="description" content="一款可以边读边写的 Mac EPUB 阅读器。把想法写进字里行间，摘录到画布，随时跳回原文。下载简页 0.7.0，或在浏览器里试读《靠海的那一边》。">
   <meta property="og:title" content="简页 — 摘下一句，接着读。">
   <meta property="og:description" content="可以边读边写的 Mac EPUB 阅读器。">
   <meta property="og:image" content="https://qzc123-123.github.io/jianye/media/coast.webp">
@@ -15,7 +15,7 @@
   <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="/media/coast-medium.avif" media="(600px < width <= 1024px)">
   <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="/media/coast-wide.avif" media="(width > 1024px)">
   <link rel="stylesheet" href="/style.css?v=062">
-  <script src="/site.js?v=062" type="module"></script>
+  <script src="/site.js?v=070" type="module"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -58,7 +58,7 @@
       <canvas aria-hidden="true"></canvas>
     </div>
     <div class="titleblock">
-      <a href="#updates" class="version"><svg width="12" height="17" viewBox="0 0 12 17" fill="currentColor"><path d="M0 0h12v17l-6-4-6 4z"/></svg>简页 0.6.2 <span>现已发布</span><svg class="icon"><use href="#next"/></svg></a>
+      <a href="#updates" class="version"><svg width="12" height="17" viewBox="0 0 12 17" fill="currentColor"><path d="M0 0h12v17l-6-4-6 4z"/></svg>简页 0.7.0 <span>现已发布</span><svg class="icon"><use href="#next"/></svg></a>
       <h1 id="headline">摘下一句，<span>接着读<svg viewBox="0 0 234 18" preserveAspectRatio="none" aria-hidden="true"><path d="M2 15Q84 1 160 5Q204 6 231 12M21 15Q94 4 177 8" pathLength="1"/></svg></span>。</h1>
       <p>一款能边读边写的 Mac EPUB 阅读器。<br>摘录喜欢的句子，不必离开正在读的书页。</p>
       <div class="actions">
@@ -124,11 +124,20 @@
   <section id="updates">
     <div class="updates-wrap">
       <div class="update-heading reveal">
-        <div class="chapter"><span>0.6</span>系列更新</div>
-        <h2>少几次来回，<br>多读几行。</h2>
+        <div class="chapter"><span>0.7</span>本次更新</div>
+        <h2>挑个地方，<br>翻开书。</h2>
         <button class="watch textlink"><i><svg viewBox="0 0 12 12"><path d="M2 1q0-1 1-.5l8 4.7q1.3.8 0 1.6l-8 4.7q-1 .5-1-.5Z"/></svg></i>观看《下一行》</button>
       </div>
       <div class="updates reveal">
+        <button class="update" data-art="winter">
+          <span><strong>雪夜暖灯</strong><small>打开自己的书，调亮桌灯。抬头看一会儿雪，回来还在那一页。</small></span><kbd>0.7.0</kbd><svg class="icon"><use href="#out"/></svg>
+        </button>
+        <button class="update" data-art="library">
+          <span><strong>图书馆</strong><small>俯身看书，烛光落在纸上。捏住页角，慢慢翻过去。</small></span><kbd>俯视</kbd><svg class="icon"><use href="#out"/></svg>
+        </button>
+        <button class="update" data-art="beach">
+          <span><strong>夏日海边</strong><small>树影掠过书页。打开环境声，听海浪和远处的海鸟。</small></span><kbd>声音</kbd><svg class="icon"><use href="#out"/></svg>
+        </button>
         <button class="update" data-art="excerpts">
           <span><strong>自由画布</strong><small>拖入长段文字，预览和落下的摘录都会适应窗口。</small></span><kbd>0.6.2</kbd><svg class="icon"><use href="#out"/></svg>
         </button>
@@ -175,18 +184,18 @@
 <footer>
   <a class="brand" href="#home"><img src="/media/mark.svg?v=062" alt="" width="32" height="32">简页</a>
   <a href="https://github.com/qzc123-123/jianye" target="_blank" rel="noopener">GitHub ↗</a>
-  <a href="#updates">简页 0.6.2</a>
+  <a href="#updates">简页 0.7.0</a>
   <a href="#home">回到顶部 ↑</a>
 </footer>
 <dialog id="sheet" aria-labelledby="sheet-title">
   <button class="close" aria-label="关闭"><svg class="icon"><use href="#exit"/></svg></button>
-  <div class="eyebrow">简页 · 0.6.2</div>
+  <div class="eyebrow">简页 · 0.7.0</div>
   <h2 id="sheet-title">安装简页</h2>
   <div id="install">
     <p>适用于 macOS 14 及以上，支持 Apple 芯片与 Intel。</p>
     <h3>下载后</h3><p>双击解压 Jianye-macOS.zip，把「简页」拖入「应用程序」。</p>
     <h3>首次打开</h3><p>当前版本使用临时签名，尚未经过 Apple 公证。如果 macOS 提示无法验证开发者，请先核对来源与<a href="/downloads/SHA256SUMS" download>校验值</a>，再根据 <a href="https://support.apple.com/zh-cn/102445" target="_blank" rel="noopener">Apple 说明</a>操作。</p>
-    <a href="https://github.com/qzc123-123/jianye/releases/download/v0.6.2/Jianye-macOS.zip">下载没有开始？从 GitHub 获取 ↗</a>
+    <a href="https://github.com/qzc123-123/jianye/releases/download/v0.7.0/Jianye-macOS.zip">下载没有开始？从 GitHub 获取 ↗</a>
   </div>
 </dialog>
 <dialog id="screen" aria-label="简页展示">

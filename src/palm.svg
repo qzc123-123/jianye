@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 310" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="shade" x1="0%" y1="0%" x2="84%" y2="39%">
+      <stop stop-color="#172433"/>
+      <stop offset=".6" stop-color="#293a53" stop-opacity=".71"/>
+      <stop offset="1" stop-color="#21314d" stop-opacity=".06"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#shade)" d="M-30 -14 Q136 21 390 5 Q123 -9 250 -22 Z
+    M-25 -25 Q139 56 374 65 Q102 8 -25 -50Z
+    M-20 -17 Q71 62 346 124 Q119 25 -20 -37Z
+    M-36 -22 Q95 130 305 177 Q177 131 -20 -52Z
+    M-41 5 Q56 140 254 214 Q113 136 -20 -33Z
+    M-36 33 Q19 145 189 239 Q107 165 -36 -15Z
+    M-30 66 Q24 181 139 281 Q61 179 -30 16Z
+    M-30 114 Q6 217 77 297 Q27 207 -30 60Z"/>
+</svg>

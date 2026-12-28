@@ -1,15 +1,17 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Binding } from './Binding';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, CornerDownLeft, MessageSquarePlus, Scissors, WrapText, X, Check, Undo2 } from 'lucide-react';
 import type { Anchor, Block, Book, Edit, Reading, Run, SelectionInfo, Settings, TextRange } from './model';
 import { activeRuns, deleteText, findBlock, insertText, makeAnchor, makeId, paragraphParts, resolveAnchor, textOf, selectionDeleted, restoreText } from './model';
 import { caretAnchor, caretAtPoint, caretGeometry, placeCaret, selectionInfo } from './textEditing';
 import { placeExcerpt, writingArea } from './excerptPlacement';
+import { deskOf } from './space/connect';
 import { animatePageTurn } from './pageTurn';
 import { chapterRevision, locatePage, pageMetrics, paginateBook, paginationRevision, type BookPagination } from './pagination';
 
 export type ReaderHandle={ turn:(direction:number)=>void; goToPage:(page:number)=>void; isVisible:(anchor:Anchor)=>boolean; getAnchor:()=>Anchor|null; restore:(anchor:Anchor|null)=>void; clearSelection:()=>void; clipSelection:()=>boolean; deleteSelected:()=>void; commitDraft:()=>void };
-type Props={book:Book;reading:Reading;settings:Settings;revision:number;onEdit:(edit:Edit)=>void;onReading:(patch:Partial<Reading>)=>void;onPages:(first:number,total:number)=>void;onExcerpt:(selection:SelectionInfo,point?:{x:number;y:number},stay?:boolean)=>void;onDragPreview:(active:boolean)=>void;onNotes:(notes:string[])=>void;onSelect?:()=>void;};
+type Props={framed:boolean;book:Book;reading:Reading;settings:Settings;revision:number;onEdit:(edit:Edit)=>void;onReading:(patch:Partial<Reading>)=>void;onPages:(first:number,total:number)=>void;onExcerpt:(selection:SelectionInfo,point?:{x:number;y:number},stay?:boolean)=>void;onDragPreview:(active:boolean)=>void;onNotes:(notes:string[])=>void;onSelect?:()=>void;};
 
 const resourceCache=new WeakMap<Book,Map<string,string>>();
 const illustrationCache=new Map<string,boolean>();
@@ -144,7 +146,7 @@ export const Reader=forwardRef<ReaderHandle,Props>(function Reader(props,ref){
   const draftText=useRef('');const editorRef=useRef<HTMLSpanElement>(null);
   const [drag,setDrag]=useState<{text:string;x:number;y:number;left:boolean}|null>(null);
   const dragRef=useRef<{selection:SelectionInfo;startX:number;startY:number;moved:boolean;preview:boolean;domRange:Range}|null>(null);
-  const leafAnimation=useRef<Animation|null>(null);
+  const leafAnimation=useRef<{cancel:()=>void}|null>(null);
   const pendingCaret=useRef<Anchor|null>(null),composition=useRef<{point:Anchor;selection:SelectionInfo|null}|null>(null),lastComposition=useRef({text:'',time:0});
   const typing=useRef<{edit:Edit;next:number;sourceEnd:number}|null>(null);
   const pointerId=useRef(0);
@@ -228,6 +230,7 @@ export const Reader=forwardRef<ReaderHandle,Props>(function Reader(props,ref){
   }
   function moveTo(chapter:number,spread:number,direction:number){
     leafAnimation.current?.cancel();
+    deskOf(windowRef.current!)?.beforeTurn();
     clearSelection();
     flowRef.current?.blur();
     typing.current=null;
@@ -474,8 +477,18 @@ export const Reader=forwardRef<ReaderHandle,Props>(function Reader(props,ref){
     );
   }),[chapter,contentRevision,settings.layout,draft,domEpoch]);
 
+  const sameHeading = book.title.trim()===chapter.title.trim();
+  const firstOpening = pagination.first===1;
+  const leftHead = sameHeading ? book.author : book.title;
+  const rightHead = firstOpening ? '' : chapter.title;
   return <section className={`reader-view ${drag?'dragging-excerpt':''}`} aria-label="书籍正文" onFocusCapture={scheduleCaret} onBlurCapture={scheduleCaret} onInput={scheduleCaret} onScrollCapture={e=>{const n=e.target as HTMLElement;if(n.classList.contains('text-window')||n.classList.contains('reading-plane'))n.scrollLeft=0;}}>
-    <div className="reading-plane">
+    <div className="reading-plane" data-pair={pagination.columns===2}>
+      {props.framed && <>
+        <Binding pair={pagination.columns===2}/>
+        <div className="running-head" aria-hidden="true"><span>{pagination.columns===2?leftHead:rightHead}</span>{pagination.columns===2&&<span>{rightHead}</span>}</div>
+        <div className="paper-corner" aria-hidden="true"/>
+        <div className="silk-marker" aria-hidden="true"/>
+      </>}
       <div className="page-surfaces" aria-label={bookPages?`全书共 ${bookPages.total} 页`:'正在计算全书页码'} data-numbering-ready={!!bookPages}>
         <div className="paper-page paper-page-left"><span className="page-number page-number-left" aria-label={`第 ${(bookPages?.offsets[reading.chapter]||0)+pagination.first} 页`}>{bookPages?(bookPages.offsets[reading.chapter]+pagination.first):''}</span></div>
         {pagination.columns===2?<div className="paper-page paper-page-right">{pagination.first+1<=pagination.total?<span className="page-number page-number-right" aria-label={`第 ${(bookPages?.offsets[reading.chapter]||0)+pagination.first+1} 页`}>{bookPages?(bookPages.offsets[reading.chapter]+pagination.first+1):''}</span>:null}</div>:null}
